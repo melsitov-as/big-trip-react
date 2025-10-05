@@ -15,7 +15,7 @@ export default function MainPage(): JSX.Element {
 
       <ul className='trip-events__list'>
         {events.map((event, index) => (
-          <li className='trip-events__item' key={'event' + index}>
+          <li className='trip-events__item' key={event + index}>
             <_Event />
           </li>
         ))}
