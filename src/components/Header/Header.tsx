@@ -9,7 +9,7 @@ export default function Header(): JSX.Element {
       <div className='page-body__container  page-header__container'>
         <img
           className='page-header__logo'
-          src='img/logo.png'
+          src='src/assets/img/logo.png'
           width='42'
           height='42'
           alt='Trip logo'

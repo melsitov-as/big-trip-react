@@ -1,6 +1,54 @@
-import type { JSX } from 'react';
+import { useEffect, type JSX } from 'react';
+import type { WaypointMock } from '../../mock/event-mock';
 
-export default function EventDetails(): JSX.Element {
+interface EventDetailsProps {
+  id: string;
+  eventData: WaypointMock;
+  /** Функция, которая будет вызвана для закрытия (сворачивания) */
+  onClose: () => void;
+  onDelete: (e: React.MouseEvent) => void;
+  onEventTypeChange: (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => void;
+  prevEventsData: WaypointMock[];
+  setEventsData: React.Dispatch<React.SetStateAction<WaypointMock[]>>;
+}
+
+export default function EventDetails({
+  id,
+  eventData,
+  onClose,
+  onDelete,
+  onEventTypeChange,
+  prevEventsData,
+  setEventsData,
+}: EventDetailsProps): JSX.Element {
+  // 💥 ХУК ДЛЯ ЗАКРЫТИЯ ПО ESC
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      // 1. Проверяем, что нажата клавиша 'Escape'
+      if (event.key === 'Escape') {
+        // 2. Вызываем переданную функцию закрытия
+        onClose();
+        setEventsData(prevEventsData);
+      }
+    };
+    // Добавляем слушателя события к документу, когда компонент открыт
+    document.addEventListener('keydown', handleEscape);
+
+    // 3. ОЧИСТКА: Удаляем слушателя, когда компонент размонтируется
+    // (т.е. когда форма закрывается)
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [onClose, prevEventsData, setEventsData]);
+
+  const handleEventTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // name будет 'event-type', а value будет 'taxi', 'bus' и т.д.
+    onEventTypeChange(id, e);
+  };
+
   return (
     <form className='event event--edit' action='#' method='post'>
       <header className='event__header'>
@@ -14,7 +62,7 @@ export default function EventDetails(): JSX.Element {
               className='event__type-icon'
               width='17'
               height='17'
-              src='img/icons/flight.png'
+              src={`src/assets/img/icons/${eventData.waypointType}.png`}
               alt='Event type icon'
             />
           </label>
@@ -34,7 +82,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='taxi'
+                  value='Taxi'
+                  checked={eventData.waypointType === 'Taxi'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--taxi'
@@ -50,7 +100,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='bus'
+                  value='Bus'
+                  checked={eventData.waypointType === 'Bus'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--bus'
@@ -66,7 +118,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='train'
+                  value='Train'
+                  checked={eventData.waypointType === 'Train'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--train'
@@ -82,7 +136,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='ship'
+                  value='Ship'
+                  checked={eventData.waypointType === 'Ship'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--ship'
@@ -98,7 +154,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='drive'
+                  value='Drive'
+                  checked={eventData.waypointType === 'Drive'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--drive'
@@ -114,8 +172,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='flight'
-                  checked
+                  value='Flight'
+                  checked={eventData.waypointType === 'Flight'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--flight'
@@ -131,7 +190,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='check-in'
+                  value='Check-in'
+                  checked={eventData.waypointType === 'Check-in'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--check-in'
@@ -147,7 +208,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='sightseeing'
+                  value='Sightseeing'
+                  checked={eventData.waypointType === 'Sightseeing'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--sightseeing'
@@ -163,7 +226,9 @@ export default function EventDetails(): JSX.Element {
                   className='event__type-input  visually-hidden'
                   type='radio'
                   name='event-type'
-                  value='restaurant'
+                  value='Restaurant'
+                  checked={eventData.waypointType === 'Restaurant'}
+                  onChange={handleEventTypeChange}
                 />
                 <label
                   className='event__type-label  event__type-label--restaurant'
@@ -181,14 +246,14 @@ export default function EventDetails(): JSX.Element {
             className='event__label  event__type-output'
             htmlFor='event-destination-1'
           >
-            Flight
+            {eventData.waypointType}
           </label>
           <input
             className='event__input  event__input--destination'
             id='event-destination-1'
             type='text'
             name='event-destination'
-            value='Geneva'
+            value={eventData.city}
             list='destination-list-1'
           />
           <datalist id='destination-list-1'>
@@ -207,7 +272,8 @@ export default function EventDetails(): JSX.Element {
             id='event-start-time-1'
             type='text'
             name='event-start-time'
-            value='19/03/19 00:00'
+            // value='19/03/19 00:00'
+            value={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
           />
           &mdash;
           <label className='visually-hidden' htmlFor='event-end-time-1'>
@@ -218,14 +284,14 @@ export default function EventDetails(): JSX.Element {
             id='event-end-time-1'
             type='text'
             name='event-end-time'
-            value='19/03/19 00:00'
+            value={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
           />
         </div>
 
         <div className='event__field-group  event__field-group--price'>
           <label className='event__label' htmlFor='event-price-1'>
             <span className='visually-hidden'>Price</span>
-            &euro;
+            &euro; {eventData.totalPrice}
           </label>
           <input
             className='event__input  event__input--price'
@@ -239,105 +305,44 @@ export default function EventDetails(): JSX.Element {
         <button className='event__save-btn  btn  btn--blue' type='submit'>
           Save
         </button>
-        <button className='event__reset-btn' type='reset'>
-          Cancel
+        <button className='event__reset-btn' type='reset' onClick={onDelete}>
+          Delete
+        </button>
+        <button className='event__rollup-btn' type='button' onClick={onClose}>
+          <span className='visually-hidden'>Open event</span>
         </button>
       </header>
       <section className='event__details'>
         <section className='event__section  event__section--offers'>
-          <h3 className='event__section-title  event__section-title--offers'>
-            Offers
-          </h3>
-
+          {eventData.offers && (
+            <h3 className='event__section-title  event__section-title--offers'>
+              Offers
+            </h3>
+          )}
           <div className='event__available-offers'>
-            <div className='event__offer-selector'>
-              <input
-                className='event__offer-checkbox  visually-hidden'
-                id='event-offer-luggage-1'
-                type='checkbox'
-                name='event-offer-luggage'
-                checked
-              />
-              <label
-                className='event__offer-label'
-                htmlFor='event-offer-luggage-1'
-              >
-                <span className='event__offer-title'>Add luggage</span>
-                &plus;&euro;&nbsp;
-                <span className='event__offer-price'>30</span>
-              </label>
-            </div>
-
-            <div className='event__offer-selector'>
-              <input
-                className='event__offer-checkbox  visually-hidden'
-                id='event-offer-comfort-1'
-                type='checkbox'
-                name='event-offer-comfort'
-                checked
-              />
-              <label
-                className='event__offer-label'
-                htmlFor='event-offer-comfort-1'
-              >
-                <span className='event__offer-title'>
-                  Switch to comfort className
-                </span>
-                &plus;&euro;&nbsp;
-                <span className='event__offer-price'>100</span>
-              </label>
-            </div>
-
-            <div className='event__offer-selector'>
-              <input
-                className='event__offer-checkbox  visually-hidden'
-                id='event-offer-meal-1'
-                type='checkbox'
-                name='event-offer-meal'
-              />
-              <label
-                className='event__offer-label'
-                htmlFor='event-offer-meal-1'
-              >
-                <span className='event__offer-title'>Add meal</span>
-                &plus;&euro;&nbsp;
-                <span className='event__offer-price'>15</span>
-              </label>
-            </div>
-
-            <div className='event__offer-selector'>
-              <input
-                className='event__offer-checkbox  visually-hidden'
-                id='event-offer-seats-1'
-                type='checkbox'
-                name='event-offer-seats'
-              />
-              <label
-                className='event__offer-label'
-                htmlFor='event-offer-seats-1'
-              >
-                <span className='event__offer-title'>Choose seats</span>
-                &plus;&euro;&nbsp;
-                <span className='event__offer-price'>5</span>
-              </label>
-            </div>
-
-            <div className='event__offer-selector'>
-              <input
-                className='event__offer-checkbox  visually-hidden'
-                id='event-offer-train-1'
-                type='checkbox'
-                name='event-offer-train'
-              />
-              <label
-                className='event__offer-label'
-                htmlFor='event-offer-train-1'
-              >
-                <span className='event__offer-title'>Travel by train</span>
-                &plus;&euro;&nbsp;
-                <span className='event__offer-price'>40</span>
-              </label>
-            </div>
+            {eventData.offers &&
+              Object.entries(eventData.offers).map(([key, offer]) => (
+                // Обязательно добавляем уникальный key!
+                <div className='event__offer-selector'>
+                  <input
+                    className='event__offer-checkbox  visually-hidden'
+                    id='event-offer-luggage-1'
+                    type='checkbox'
+                    name='event-offer-luggage'
+                    checked={
+                      eventData.offers?.[`${offer.offer}`]?.isChecked || false
+                    }
+                  />
+                  <label
+                    className='event__offer-label'
+                    htmlFor='event-offer-luggage-1'
+                  >
+                    <span className='event__offer-title'>{offer.offer}</span>+
+                    &euro;&nbsp;
+                    <span className='event__offer-price'>30</span>
+                  </label>
+                </div>
+              ))}
           </div>
         </section>
 
@@ -346,40 +351,54 @@ export default function EventDetails(): JSX.Element {
             Destination
           </h3>
           <p className='event__destination-description'>
-            Geneva is a city in Switzerland that lies at the southern tip of
+            {/* Geneva is a city in Switzerland that lies at the southern tip of
             expansive Lac Léman (Lake Geneva). Surrounded by the Alps and Jura
-            mountains, the city has views of dramatic Mont Blanc.
+            mountains, the city has views of dramatic Mont Blanc. */}
+            {eventData.description}
           </p>
 
-          <div className='event__photos-container'>
-            <div className='event__photos-tape'>
-              <img
-                className='event__photo'
-                src='img/photos/1.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='img/photos/2.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='img/photos/3.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='img/photos/4.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='img/photos/5.jpg'
-                alt='Event photo'
-              />
+          {eventData.photos && (
+            <div className='event__photos-container'>
+              <div className='event__photos-tape'>
+                {/* ИСПРАВЛЕНИЕ 1: Оберните вызов map в фигурные скобки */}
+                {eventData.photos.map((photo, index) => (
+                  <img
+                    className='event__photo'
+                    // ИСПРАВЛЕНИЕ 2: Добавьте обязательный атрибут key
+                    key={index}
+                    src={photo}
+                    alt='Event photo'
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* <img
+                className='event__photo'
+                src='src/assets/img/photos/1.jpg'
+                alt='Event photo'
+              />
+              <img
+                className='event__photo'
+                src='src/assets/img/photos/2.jpg'
+                alt='Event photo'
+              />
+              <img
+                className='event__photo'
+                src='src/assets/img/photos/3.jpg'
+                alt='Event photo'
+              />
+              <img
+                className='event__photo'
+                src='src/assets/img/photos/4.jpg'
+                alt='Event photo'
+              />
+              <img
+                className='event__photo'
+                src='src/assets/img/photos/5.jpg'
+                alt='Event photo'
+              /> */}
         </section>
       </section>
     </form>

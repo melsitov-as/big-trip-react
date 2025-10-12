@@ -1,22 +1,151 @@
-import type { JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import Header from '../../components/Header/Header';
 import Navigation from '../../components/Navigation/Navigation';
 import Filter from '../../components/Filter/Filter';
 import Sort from '../../components/Sort/Sort';
-import _Event from '../../components/Event/_Event';
+import _Event from '../../components/_Event/_Event';
+import {
+  CHECK_IN_OFFERS_LIST,
+  DRIVE_OFFERS_LIST,
+  FLIGHT_OFFERS_LIST,
+  getEventsMockData,
+  getOffersObjTemplate,
+  SIGHTSEEING_OFFERS_LIST,
+  TAXI_OFFERS_LIST,
+  type OfferItemTemplate,
+  type OffersObject,
+  type WaypointMock,
+  type WaypointType,
+} from '../../mock/event-mock';
 
-const events = ['event1', 'event2', 'event3', 'event4', 'event5'];
+const EVENTS_CARDS_COUNT: number = 20;
+
+const getEvents = (count: number) => {
+  return count > 0 ? Array.from({ length: count }, getEventsMockData) : null;
+};
 
 export default function MainPage(): JSX.Element {
+  const [openItemId, setOpenItemId] = useState<string | null>('');
+
+  const [prevEventsData, setPrevEventsData] = useState<WaypointMock[]>(() => {
+    // Получаем данные при первом рендере
+    const initialEvents = getEvents(EVENTS_CARDS_COUNT);
+    return initialEvents || [];
+  });
+
+  const [eventsData, setEventsData] = useState<WaypointMock[]>(() => {
+    // Получаем данные при первом рендере
+    const initialEvents = getEvents(EVENTS_CARDS_COUNT);
+    return initialEvents || [];
+  });
+
+  console.log(prevEventsData);
+
+  const handleItemClick = (id: string | null) => {
+    setOpenItemId((prevId) => (prevId === id ? '' : id));
+  };
+
+  const handleDelete = (idToRemove: string) => {
+    // Фильтруем текущий список, оставляя только элементы,
+    // ID которых НЕ совпадает с ID удаляемого элемента.
+    setEventsData((prevEvents) =>
+      prevEvents.filter((event) => event.id !== idToRemove)
+    );
+  };
+
+  const toggleFavorite = (idToToggle: string) => {
+    setEventsData((prevEvents) =>
+      prevEvents.map(
+        (event) =>
+          event.id === idToToggle
+            ? { ...event, isFavorite: !event.isFavorite } // Инвертируем статус
+            : event // Оставляем остальные элементы без изменений
+      )
+    );
+  };
+
+  const toggleEventType = (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    console.log(e.target.value);
+
+    const newWaypointType = e.target.value as WaypointType;
+
+    setEventsData((prevEvents) =>
+      prevEvents.map((event) =>
+        event.id === idToToggle
+          ? { ...event, waypointType: newWaypointType }
+          : event
+      )
+    );
+
+    setEventsData((prevEvents) =>
+      prevEvents.map((event) => {
+        if (event.id !== idToToggle) {
+          return event; // Возвращаем оригинальный объект
+        }
+
+        let newOffers: OffersObject | null = null;
+
+        switch (event.waypointType) {
+          case 'Taxi':
+            newOffers = getOffersObjTemplate(TAXI_OFFERS_LIST, false);
+            break;
+          case 'Bus':
+            newOffers = {};
+            break;
+          case 'Train':
+            newOffers = {};
+            break;
+          case 'Ship':
+            newOffers = {};
+            break;
+          case 'Drive':
+            newOffers = getOffersObjTemplate(DRIVE_OFFERS_LIST, false);
+            break;
+          case 'Flight':
+            newOffers = getOffersObjTemplate(FLIGHT_OFFERS_LIST, false);
+            break;
+          case 'Check-in':
+            newOffers = getOffersObjTemplate(CHECK_IN_OFFERS_LIST, false);
+            break;
+          case 'Sightseeing':
+            newOffers = getOffersObjTemplate(SIGHTSEEING_OFFERS_LIST, false);
+            break;
+          case 'Restaurant':
+            newOffers = {};
+        }
+        return {
+          ...event, // Копируем все старые свойства
+          offers: newOffers, // Перезаписываем только свойство 'offers'
+        };
+      })
+    );
+  };
+
   return (
     <>
       <Header />
       <Sort />
 
       <ul className='trip-events__list'>
-        {events.map((event, index) => (
-          <li className='trip-events__item' key={event + index}>
-            <_Event />
+        {eventsData?.map((event, _) => (
+          <li className='trip-events__item' key={event.id}>
+            <_Event
+              id={event.id}
+              eventData={event}
+              isOpen={event.id === openItemId}
+              onClick={handleItemClick}
+              onDelete={handleDelete}
+              // 👈 Передаем функцию
+              onToggleFavorite={toggleFavorite}
+              // 👈 Передаем текущий статус (для отображения кнопки)
+              isFavorite={event.isFavorite}
+              onEventTypeChange={toggleEventType}
+              prevEventsData={prevEventsData}
+              setEventsData={setEventsData}
+            />
           </li>
         ))}
       </ul>
