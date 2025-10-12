@@ -10,7 +10,7 @@ interface WaypointMockProps {
   /** Функция-обработчик клика */
   onClose: (id: string) => void;
   onDelete: (id: string) => void;
-  onSave: (id: string) => void;
+  onSave: (id: string | null) => void;
   isFavorite: boolean; // Текущий статус
   onToggleFavorite: (id: string) => void; // Функция для изменения статуса
   onEventTypeChange: (

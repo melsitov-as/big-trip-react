@@ -7,7 +7,7 @@ interface EventDetailsProps {
   /** Функция, которая будет вызвана для закрытия (сворачивания) */
   onClose: () => void;
   onDelete: (e: React.MouseEvent) => void;
-  onSave: () => void;
+  onSave: (id: string | null) => void;
   onEventTypeChange: (
     idToToggle: string,
     e: React.ChangeEvent<HTMLInputElement>
@@ -70,6 +70,11 @@ export default function EventDetails({
   const handleOfferChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     console.log(e.target.value);
     onOfferChange(id, e);
+  };
+
+  const handleSaveClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    onSave(id);
   };
 
   return (
@@ -331,7 +336,7 @@ export default function EventDetails({
         <button
           className='event__save-btn  btn  btn--blue'
           type='submit'
-          onClick={onSave}
+          onClick={handleSaveClick}
         >
           Save
         </button>
