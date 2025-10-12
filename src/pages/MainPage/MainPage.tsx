@@ -41,8 +41,14 @@ export default function MainPage(): JSX.Element {
 
   console.log(prevEventsData);
 
-  const handleItemClick = (id: string | null) => {
+  const onSave = (id: string | null) => {
     setOpenItemId((prevId) => (prevId === id ? '' : id));
+    setEventsData(eventsData);
+  };
+
+  const onClose = (id: string | null) => {
+    setOpenItemId((prevId) => (prevId === id ? '' : id));
+    setEventsData(prevEventsData);
   };
 
   const handleDelete = (idToRemove: string) => {
@@ -124,6 +130,67 @@ export default function MainPage(): JSX.Element {
     );
   };
 
+  const onCityChange = (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    console.log(e.target.value);
+    setEventsData((prevEvents) =>
+      prevEvents.map(
+        (event) =>
+          event.id === idToToggle
+            ? { ...event, city: e.target.value } // Инвертируем статус
+            : event // Оставляем остальные элементы без изменений
+      )
+    );
+  };
+
+  const onOfferChange = (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const offerName = e.target.value; // Название предложения, например 'Order UBER'
+
+    setEventsData((prevEvents) =>
+      prevEvents.map((event) => {
+        // 1. Находим искомое событие
+        if (event.id !== idToToggle) {
+          return event;
+        }
+
+        // Проверка на существование offers
+        if (!event.offers) {
+          return event;
+        }
+
+        // Находим текущее состояние нужного предложения
+        const currentOffer = event.offers[offerName];
+
+        // Проверка на существование конкретного предложения
+        if (!currentOffer) {
+          return event;
+        }
+
+        // 2. Создаем копию offers и обновляем только одно свойство
+        const updatedOffers = {
+          ...event.offers, // Копируем все предложения
+          [offerName]: {
+            // Обновляем конкретное предложение
+            ...currentOffer,
+            // 3. Инвертируем статус isChecked
+            isChecked: !currentOffer.isChecked,
+          },
+        };
+
+        // 4. Возвращаем новое событие с обновленными offers
+        return {
+          ...event,
+          offers: updatedOffers,
+        };
+      })
+    );
+  };
+
   return (
     <>
       <Header />
@@ -136,7 +203,7 @@ export default function MainPage(): JSX.Element {
               id={event.id}
               eventData={event}
               isOpen={event.id === openItemId}
-              onClick={handleItemClick}
+              onClose={onClose}
               onDelete={handleDelete}
               // 👈 Передаем функцию
               onToggleFavorite={toggleFavorite}
@@ -145,6 +212,9 @@ export default function MainPage(): JSX.Element {
               onEventTypeChange={toggleEventType}
               prevEventsData={prevEventsData}
               setEventsData={setEventsData}
+              onCityChange={onCityChange}
+              onOfferChange={onOfferChange}
+              onSave={onSave}
             />
           </li>
         ))}

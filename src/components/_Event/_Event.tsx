@@ -8,8 +8,9 @@ interface WaypointMockProps {
   /** Состояние открытия/закрытия элемента */
   isOpen: boolean;
   /** Функция-обработчик клика */
-  onClick: (id: string) => void;
+  onClose: (id: string) => void;
   onDelete: (id: string) => void;
+  onSave: (id: string) => void;
   isFavorite: boolean; // Текущий статус
   onToggleFavorite: (id: string) => void; // Функция для изменения статуса
   onEventTypeChange: (
@@ -18,22 +19,33 @@ interface WaypointMockProps {
   ) => void;
   prevEventsData: WaypointMock[];
   setEventsData: React.Dispatch<React.SetStateAction<WaypointMock[]>>;
+  onCityChange: (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => void;
+  onOfferChange: (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => void;
 }
 
 export default function Event({
   id,
   eventData,
   isOpen,
-  onClick,
+  onClose,
   onDelete,
+  onSave,
   isFavorite,
   onToggleFavorite,
   onEventTypeChange,
   prevEventsData,
   setEventsData,
+  onCityChange,
+  onOfferChange,
 }: WaypointMockProps): JSX.Element {
-  const handleClick = () => {
-    onClick(id);
+  const handleClose = () => {
+    onClose(id);
   };
 
   const handleDeleteClick = (e: React.MouseEvent) => {
@@ -58,11 +70,14 @@ export default function Event({
       eventData={eventData}
       // Передаем обработчик клика в EventDetails.
       // Он будет использоваться для кнопки "Cancel" или "Свернуть".
-      onClose={handleClick}
+      onClose={handleClose}
       onDelete={handleDeleteClick}
+      onSave={onSave}
       onEventTypeChange={onEventTypeChange}
       prevEventsData={prevEventsData}
       setEventsData={setEventsData}
+      onCityChange={onCityChange}
+      onOfferChange={onOfferChange}
     />
   ) : (
     <div className='event'>
@@ -133,7 +148,7 @@ export default function Event({
           <path d='M14 21l-8.22899 4.3262 1.57159-9.1631L.685209 9.67376 9.8855 8.33688 14 0l4.1145 8.33688 9.2003 1.33688-6.6574 6.48934 1.5716 9.1631L14 21z' />
         </svg>
       </button>
-      <button className='event__rollup-btn' type='button' onClick={handleClick}>
+      <button className='event__rollup-btn' type='button' onClick={handleClose}>
         <span className='visually-hidden'>Open event</span>
       </button>
     </div>

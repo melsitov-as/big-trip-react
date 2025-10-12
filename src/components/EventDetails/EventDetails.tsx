@@ -1,4 +1,4 @@
-import { useEffect, type JSX } from 'react';
+import { useEffect, type ChangeEventHandler, type JSX } from 'react';
 import type { WaypointMock } from '../../mock/event-mock';
 
 interface EventDetailsProps {
@@ -7,22 +7,36 @@ interface EventDetailsProps {
   /** Функция, которая будет вызвана для закрытия (сворачивания) */
   onClose: () => void;
   onDelete: (e: React.MouseEvent) => void;
+  onSave: () => void;
   onEventTypeChange: (
     idToToggle: string,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
   prevEventsData: WaypointMock[];
   setEventsData: React.Dispatch<React.SetStateAction<WaypointMock[]>>;
+  onCityChange: (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => void;
+  onOfferChange: (
+    idToToggle: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => void;
 }
+
+const cities = ['Amsterdam', 'Geneva', 'Chamonix'];
 
 export default function EventDetails({
   id,
   eventData,
   onClose,
   onDelete,
+  onSave,
   onEventTypeChange,
   prevEventsData,
   setEventsData,
+  onCityChange,
+  onOfferChange,
 }: EventDetailsProps): JSX.Element {
   // 💥 ХУК ДЛЯ ЗАКРЫТИЯ ПО ESC
   useEffect(() => {
@@ -47,6 +61,15 @@ export default function EventDetails({
   const handleEventTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // name будет 'event-type', а value будет 'taxi', 'bus' и т.д.
     onEventTypeChange(id, e);
+  };
+
+  const handleCityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onCityChange(id, e);
+  };
+
+  const handleOfferChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    console.log(e.target.value);
+    onOfferChange(id, e);
   };
 
   return (
@@ -84,7 +107,8 @@ export default function EventDetails({
                   name='event-type'
                   value='Taxi'
                   checked={eventData.waypointType === 'Taxi'}
-                  onChange={handleEventTypeChange}
+                  // onChange={handleEventTypeChange}
+                  onChange={(e) => handleEventTypeChange(e)}
                 />
                 <label
                   className='event__type-label  event__type-label--taxi'
@@ -249,17 +273,19 @@ export default function EventDetails({
             {eventData.waypointType}
           </label>
           <input
-            className='event__input  event__input--destination'
+            className='event__input event__input--destination'
             id='event-destination-1'
             type='text'
             name='event-destination'
             value={eventData.city}
+            onChange={handleCityChange}
             list='destination-list-1'
           />
           <datalist id='destination-list-1'>
-            <option value='Amsterdam'></option>
-            <option value='Geneva'></option>
-            <option value='Chamonix'></option>
+            {/* Генерация опций из массива */}
+            {cities.map((city) => (
+              <option key={city} value={city}></option>
+            ))}
           </datalist>
         </div>
 
@@ -302,7 +328,11 @@ export default function EventDetails({
           />
         </div>
 
-        <button className='event__save-btn  btn  btn--blue' type='submit'>
+        <button
+          className='event__save-btn  btn  btn--blue'
+          type='submit'
+          onClick={onSave}
+        >
           Save
         </button>
         <button className='event__reset-btn' type='reset' onClick={onDelete}>
@@ -326,16 +356,18 @@ export default function EventDetails({
                 <div className='event__offer-selector'>
                   <input
                     className='event__offer-checkbox  visually-hidden'
-                    id='event-offer-luggage-1'
+                    id={`event-offer-${key}-1`}
                     type='checkbox'
                     name='event-offer-luggage'
+                    value={offer.offer}
                     checked={
                       eventData.offers?.[`${offer.offer}`]?.isChecked || false
                     }
+                    onChange={handleOfferChange}
                   />
                   <label
                     className='event__offer-label'
-                    htmlFor='event-offer-luggage-1'
+                    htmlFor={`event-offer-${key}-1`}
                   >
                     <span className='event__offer-title'>{offer.offer}</span>+
                     &euro;&nbsp;
