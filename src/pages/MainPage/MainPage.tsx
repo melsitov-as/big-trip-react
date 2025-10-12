@@ -17,6 +17,7 @@ import {
   type WaypointMock,
   type WaypointType,
 } from '../../mock/event-mock';
+import type { Dayjs } from 'dayjs';
 
 const EVENTS_CARDS_COUNT: number = 20;
 
@@ -52,11 +53,21 @@ export default function MainPage(): JSX.Element {
   };
 
   const handleDelete = (idToRemove: string) => {
-    // Фильтруем текущий список, оставляя только элементы,
-    // ID которых НЕ совпадает с ID удаляемого элемента.
-    setEventsData((prevEvents) =>
-      prevEvents.filter((event) => event.id !== idToRemove)
+    // 1. Создаем отфильтрованный список (Новое состояние)
+    const updatedEvents = prevEventsData.filter(
+      (event) => event.id !== idToRemove
     );
+
+    // 2. Обновляем prevEventsData НОВЫМ отфильтрованным списком
+    setPrevEventsData(updatedEvents);
+
+    // 3. Обновляем eventsData НОВЫМ отфильтрованным списком
+    setEventsData(updatedEvents);
+
+    // Теперь console.log также будет работать более предсказуемо,
+    // если вы залогируете updatedEvents
+    console.log('Удалено событие:', idToRemove);
+    console.log('Новый список:', updatedEvents);
   };
 
   const toggleFavorite = (idToToggle: string) => {
@@ -171,24 +182,43 @@ export default function MainPage(): JSX.Element {
           return event;
         }
 
+        // --- ИЗМЕНЕНИЕ 1: Определяем новое состояние isChecked
+        const newIsChecked = !currentOffer.isChecked;
+
         // 2. Создаем копию offers и обновляем только одно свойство
         const updatedOffers = {
           ...event.offers, // Копируем все предложения
           [offerName]: {
             // Обновляем конкретное предложение
             ...currentOffer,
-            // 3. Инвертируем статус isChecked
-            isChecked: !currentOffer.isChecked,
+            // 3. Используем новое состояние isChecked
+            isChecked: newIsChecked,
           },
         };
 
-        // 4. Возвращаем новое событие с обновленными offers
+        // --- ИЗМЕНЕНИЕ 2: Вычисляем НОВУЮ общую цену (newTotalPrice)
+        let newTotalPrice = event.totalPrice;
+
+        if (newIsChecked) {
+          // Если предложение ВКЛЮЧАЕТСЯ (было false, стало true)
+          newTotalPrice = event.totalPrice + currentOffer.price;
+        } else {
+          // Если предложение ВЫКЛЮЧАЕТСЯ (было true, стало false)
+          newTotalPrice = event.totalPrice - currentOffer.price;
+        }
+
+        // 4. Возвращаем НОВЫЙ объект события с обновленными offers И totalPrice
         return {
           ...event,
           offers: updatedOffers,
+          totalPrice: newTotalPrice, // !!! Обновляем totalPrice здесь !!!
         };
       })
     );
+  };
+
+  const onDateTimeStartChange = (date: string) => {
+    console.log(date);
   };
 
   return (
@@ -215,6 +245,7 @@ export default function MainPage(): JSX.Element {
               onCityChange={onCityChange}
               onOfferChange={onOfferChange}
               onSave={onSave}
+              onDateTimeStartChange={onDateTimeStartChange}
             />
           </li>
         ))}

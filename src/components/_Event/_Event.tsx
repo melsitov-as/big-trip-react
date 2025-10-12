@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { Offer, WaypointMock } from '../../mock/event-mock';
 import EventDetails from '../EventDetails/EventDetails';
+import type { Dayjs } from 'dayjs';
 
 interface WaypointMockProps {
   id: string;
@@ -27,6 +28,7 @@ interface WaypointMockProps {
     idToToggle: string,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
+  onDateTimeStartChange: (date: string) => void;
 }
 
 export default function Event({
@@ -43,6 +45,7 @@ export default function Event({
   setEventsData,
   onCityChange,
   onOfferChange,
+  onDateTimeStartChange,
 }: WaypointMockProps): JSX.Element {
   const handleClose = () => {
     onClose(id);
@@ -78,6 +81,7 @@ export default function Event({
       setEventsData={setEventsData}
       onCityChange={onCityChange}
       onOfferChange={onOfferChange}
+      onDateTimeStartChange={onDateTimeStartChange}
     />
   ) : (
     <div className='event'>

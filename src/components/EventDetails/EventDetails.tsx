@@ -1,5 +1,13 @@
-import { useEffect, type ChangeEventHandler, type JSX } from 'react';
+import React, {
+  useEffect,
+  useRef,
+  type ChangeEventHandler,
+  type JSX,
+} from 'react';
 import type { WaypointMock } from '../../mock/event-mock';
+import flatpickr from 'flatpickr';
+import 'flatpickr/dist/flatpickr.min.css';
+import dayjs, { Dayjs } from 'dayjs';
 
 interface EventDetailsProps {
   id: string;
@@ -22,9 +30,10 @@ interface EventDetailsProps {
     idToToggle: string,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
+  onDateTimeStartChange: (date: string) => void;
 }
 
-const cities = ['Amsterdam', 'Geneva', 'Chamonix'];
+const cities: string[] = ['Amsterdam', 'Geneva', 'Chamonix'];
 
 export default function EventDetails({
   id,
@@ -37,6 +46,7 @@ export default function EventDetails({
   setEventsData,
   onCityChange,
   onOfferChange,
+  onDateTimeStartChange,
 }: EventDetailsProps): JSX.Element {
   // 💥 ХУК ДЛЯ ЗАКРЫТИЯ ПО ESC
   useEffect(() => {
@@ -57,6 +67,158 @@ export default function EventDetails({
       document.removeEventListener('keydown', handleEscape);
     };
   }, [onClose, prevEventsData, setEventsData]);
+
+  const startTimeRef = useRef<HTMLInputElement>(null);
+  const endTimeRef = useRef<HTMLInputElement>(null);
+
+  // Рефы для хранения экземпляров flatpickr
+  const fpStartRef = useRef<flatpickr.Instance | null>(null);
+  const fpEndRef = useRef<flatpickr.Instance | null>(null);
+
+  const handleDateTimeStartChange = (
+    e: ChangeEventHandler<HTMLInputElement>
+  ) => {
+    // onDateTimeStartChange(date);
+
+    console.log(e);
+  };
+
+  useEffect(() => {
+    const startTimeInput = startTimeRef.current;
+    const endTimeInput = endTimeRef.current;
+
+    // Выходим, если DOM-элементы еще не смонтированы
+    if (!startTimeInput || !endTimeInput) {
+      return;
+    }
+
+    // --- ФУНКЦИЯ ОБНОВЛЕНИЯ СОСТОЯНИЯ REACT ---
+    // Вынесем логику обновления состояния в отдельную функцию для чистоты
+    const updateEventsData = (newStartDayjs: Dayjs, newEndDayjs: Dayjs) => {
+      setEventsData((prevEvents) => {
+        return prevEvents.map((event) => {
+          if (event.id === id) {
+            return {
+              ...event,
+              dateTimeBegin: newStartDayjs,
+              dateTimeEnd: newEndDayjs,
+            };
+          }
+          return event;
+        });
+      });
+    };
+
+    // --- Инициализация календаря НАЧАЛА ---
+    const fpStart = flatpickr(startTimeInput, {
+      enableTime: true,
+      time_24hr: true,
+      dateFormat: 'd/m/y H:i',
+      defaultDate: eventData.dateTimeBegin.toDate(),
+
+      // Устанавливаем максимальную дату: это дата в календаре End
+      maxDate: eventData.dateTimeEnd.toDate(),
+
+      onChange: (selectedDates) => {
+        const newStartDate = selectedDates[0];
+
+        // 1. ОБНОВЛЕНИЕ КАЛЕНДАРЯ КОНЦА (maxDate)
+        // Обновляем опцию minDate для календаря конца,
+        // чтобы он не позволял выбрать дату раньше начала.
+        if (fpEndRef.current && newStartDate) {
+          fpEndRef.current.set('minDate', newStartDate);
+        }
+
+        // 2. ОБНОВЛЕНИЕ СОСТОЯНИЯ REACT
+        // Если дата начала была выбрана, обновляем стейт.
+        if (newStartDate) {
+          const newStartDayjs = dayjs(newStartDate);
+          // Для конца используем текущее значение, если оно есть
+          const currentEndDayjs = fpEndRef.current
+            ? dayjs(fpEndRef.current.selectedDates[0])
+            : eventData.dateTimeEnd;
+
+          updateEventsData(newStartDayjs, currentEndDayjs);
+        }
+      },
+    });
+
+    // --- Инициализация календаря КОНЦА ---
+    const fpEnd = flatpickr(endTimeInput, {
+      enableTime: true,
+      time_24hr: true,
+      dateFormat: 'd/m/y H:i',
+      defaultDate: eventData.dateTimeEnd.toDate(),
+
+      // Устанавливаем минимальную дату: это дата в календаре Start
+      minDate: eventData.dateTimeBegin.toDate(),
+
+      onChange: (selectedDates) => {
+        const newEndDate = selectedDates[0];
+
+        // 1. ОБНОВЛЕНИЕ КАЛЕНДАРЯ НАЧАЛА (minDate)
+        // Обновляем опцию maxDate для календаря начала,
+        // чтобы он не позволял выбрать дату позже конца.
+        if (fpStartRef.current && newEndDate) {
+          fpStartRef.current.set('maxDate', newEndDate);
+        }
+
+        // 2. ОБНОВЛЕНИЕ СОСТОЯНИЯ REACT
+        if (newEndDate) {
+          const newEndDayjs = dayjs(newEndDate);
+          // Для начала используем текущее значение
+          const currentStartDayjs = fpStartRef.current
+            ? dayjs(fpStartRef.current.selectedDates[0])
+            : eventData.dateTimeBegin;
+
+          updateEventsData(currentStartDayjs, newEndDayjs);
+        }
+      },
+    });
+
+    // Сохраняем экземпляры flatpickr в рефах
+    fpStartRef.current = fpStart;
+    fpEndRef.current = fpEnd;
+
+    // --- Функция очистки ---
+    return () => {
+      if (fpStartRef.current) {
+        fpStartRef.current.destroy();
+        fpStartRef.current = null;
+      }
+      if (fpEndRef.current) {
+        fpEndRef.current.destroy();
+        fpEndRef.current = null;
+      }
+    };
+    // Зависимости: id, eventData, setEventsData (нужны для правильного обновления)
+  }, [id, eventData.dateTimeBegin, eventData.dateTimeEnd, setEventsData]);
+
+  // useEffect(() => {
+  //   const startTimeInput = startTimeRef.current;
+  //   const endTimeInput = endTimeRef.current;
+
+  //   let fpStart = flatpickr(startTimeInput, {
+  //     // dateFormat: "d.m.Y H:i",
+  //     dateFormat: 'd/m/Y H:i',
+  //     enableTime: true,
+  //     // dateFormat: "Y-m-d H:i",
+  //     maxDate: endTimeRef.defaultValue,
+  //   });
+
+  //   let fpEnd = flatpickr(endTimeInput, {
+  //     // dateFormat: "d.m.Y H:i",
+  //     dateFormat: 'd/m/Y H:i',
+  //     enableTime: true,
+  //     // dateFormat: "Y-m-d H:i",
+  //     minDate: startTimeRef.value,
+  //   });
+
+  //   return () => {
+  //     fpStart.destroy();
+  //     fpEnd.destroy();
+  //   };
+  // }, []);
 
   const handleEventTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // name будет 'event-type', а value будет 'taxi', 'bus' и т.д.
@@ -302,9 +464,10 @@ export default function EventDetails({
             className='event__input  event__input--time'
             id='event-start-time-1'
             type='text'
-            name='event-start-time'
-            // value='19/03/19 00:00'
-            value={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
+            ref={startTimeRef}
+            // Используем заранее отформатированное значение
+            // value={startTimeInitialValue}
+            defaultValue={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
           />
           &mdash;
           <label className='visually-hidden' htmlFor='event-end-time-1'>
@@ -314,8 +477,10 @@ export default function EventDetails({
             className='event__input  event__input--time'
             id='event-end-time-1'
             type='text'
-            name='event-end-time'
-            value={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
+            ref={endTimeRef}
+            // Используем заранее отформатированное значение
+            // defaultValue={endTimeInitialValue}
+            defaultValue={eventData.dateTimeEnd.format('DD/MM/YY HH:mm')}
           />
         </div>
 
@@ -376,7 +541,7 @@ export default function EventDetails({
                   >
                     <span className='event__offer-title'>{offer.offer}</span>+
                     &euro;&nbsp;
-                    <span className='event__offer-price'>30</span>
+                    <span className='event__offer-price'>{offer.price}</span>
                   </label>
                 </div>
               ))}
