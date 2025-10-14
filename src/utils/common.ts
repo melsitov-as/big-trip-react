@@ -1,4 +1,5 @@
 import dayjs, { Dayjs } from 'dayjs';
+import type { WaypointMock } from '../mock/event-mock';
 
 // --- Общий интерфейс для данных путевой точки (Waypoint) ---
 
@@ -189,8 +190,8 @@ export const setWaypointsIndexes = (
  * @returns Результат сравнения для Array.sort.
  */
 export const sortByDay = (
-  waypointA: WaypointData,
-  waypointB: WaypointData
+  waypointA: WaypointMock,
+  waypointB: WaypointMock
 ): number =>
   dayjs(waypointB.dateTimeBegin).diff(dayjs(waypointA.dateTimeBegin));
 
@@ -199,18 +200,18 @@ export const sortByDay = (
  * @returns Результат сравнения для Array.sort.
  */
 export const sortByEvent = (
-  waypointA: WaypointData,
-  waypointB: WaypointData
+  waypointA: WaypointMock,
+  waypointB: WaypointMock
 ): number => {
   const a: string = waypointA.waypointType[0];
   const b: string = waypointB.waypointType[0];
 
   // Z-A сортировка
   if (a.toLowerCase() < b.toLowerCase()) {
-    return 1;
+    return -1;
   }
   if (a.toLowerCase() > b.toLowerCase()) {
-    return -1;
+    return 1;
   }
   return 0;
 };
@@ -220,13 +221,13 @@ export const sortByEvent = (
  * @returns Результат сравнения для Array.sort.
  */
 export const sortByTimeDifference = (
-  waypointA: WaypointData,
-  waypointB: WaypointData
+  waypointA: WaypointMock,
+  waypointB: WaypointMock
 ): number => {
-  if (waypointA.dateTimeDifference < waypointB.dateTimeDifference) {
+  if (waypointA.duration < waypointB.duration) {
     return 1;
   }
-  if (waypointA.dateTimeDifference > waypointB.dateTimeDifference) {
+  if (waypointA.duration > waypointB.duration) {
     return -1;
   }
   return 0;
@@ -237,8 +238,8 @@ export const sortByTimeDifference = (
  * @returns Результат сравнения для Array.sort.
  */
 export const sortByPrice = (
-  waypointA: WaypointData,
-  waypointB: WaypointData
+  waypointA: WaypointMock,
+  waypointB: WaypointMock
 ): number => waypointB.startingPrice - waypointA.startingPrice;
 
 /**
@@ -246,8 +247,8 @@ export const sortByPrice = (
  * @returns Результат сравнения для Array.sort.
  */
 export const sortByOffers = (
-  waypointA: WaypointData,
-  waypointB: WaypointData
+  waypointA: WaypointMock,
+  waypointB: WaypointMock
 ): number => {
   // Безопасное получение длины объекта offers
   const lengthA: number =

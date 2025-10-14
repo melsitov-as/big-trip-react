@@ -3,7 +3,15 @@ import Filter from '../Filter/Filter';
 import Navigation from '../Navigation/Navigation';
 import TripInfo from '../TripInfo/TripInfo';
 
-export default function Header(): JSX.Element {
+interface HeaderProps {
+  activeFilter: string;
+  onFilterEvents: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}
+
+export default function Header({
+  activeFilter,
+  onFilterEvents,
+}: HeaderProps): JSX.Element {
   return (
     <header className='page-header'>
       <div className='page-body__container  page-header__container'>
@@ -20,7 +28,10 @@ export default function Header(): JSX.Element {
 
           <div className='trip-main__trip-controls  trip-controls'>
             <Navigation />
-            <Filter />
+            <Filter
+              onFilterEvents={onFilterEvents}
+              activeFilter={activeFilter}
+            />
           </div>
 
           <button

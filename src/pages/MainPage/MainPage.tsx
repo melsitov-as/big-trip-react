@@ -1,4 +1,10 @@
-import { useEffect, useState, type JSX } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type JSX,
+  type SetStateAction,
+} from 'react';
 import Header from '../../components/Header/Header';
 import Navigation from '../../components/Navigation/Navigation';
 import Filter from '../../components/Filter/Filter';
@@ -18,8 +24,16 @@ import {
   type WaypointType,
 } from '../../mock/event-mock';
 import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
+import {
+  sortByDay,
+  sortByEvent,
+  sortByOffers,
+  sortByPrice,
+  sortByTimeDifference,
+} from '../../utils/common';
 
-const EVENTS_CARDS_COUNT: number = 20;
+const EVENTS_CARDS_COUNT: number = 5;
 
 const getEvents = (count: number) => {
   return count > 0 ? Array.from({ length: count }, getEventsMockData) : null;
@@ -39,8 +53,80 @@ export default function MainPage(): JSX.Element {
     const initialEvents = getEvents(EVENTS_CARDS_COUNT);
     return initialEvents || [];
   });
+  const [activeFilter, setActiveFilter] = useState<string>('everything');
+  const [activeSort, setActiveSort] = useState<string>('sort-day');
 
-  console.log(prevEventsData);
+  const sortEvents = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const sortValue = e.target.value;
+    let sortedEvents: SetStateAction<WaypointMock[]> = [];
+    const sourceData = [...prevEventsData];
+
+    switch (sortValue) {
+      case 'sort-day':
+        sortedEvents = [...prevEventsData].sort(sortByDay);
+        break;
+
+      case 'sort-event':
+        sortedEvents = [...prevEventsData].sort(sortByEvent);
+        break;
+
+      case 'sort-time':
+        sortedEvents = [...prevEventsData].sort(sortByTimeDifference);
+        break;
+
+      case 'sort-price':
+        sortedEvents = [...prevEventsData].sort(sortByPrice);
+        break;
+
+      case 'sort-offer':
+        sortedEvents = [...prevEventsData].sort(sortByOffers);
+        break;
+    }
+
+    setActiveSort(sortValue);
+
+    setEventsData(sortedEvents);
+  };
+
+  const filterEvents = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const filterValue = e.target.value;
+    const now = dayjs();
+    let filteredEvents = [];
+
+    // Источник данных для фильтрации должен быть полным списком
+    const sourceData = prevEventsData;
+
+    // ... (Ваша логика switch, которая была исправлена ранее) ...
+    switch (filterValue) {
+      case 'future':
+        filteredEvents = sourceData.filter((event) => {
+          const eventDate = event.dateTimeBegin;
+          return eventDate.isAfter(now);
+        });
+        break;
+
+      case 'past':
+        filteredEvents = sourceData.filter((event) => {
+          const eventDate = event.dateTimeBegin;
+          return eventDate.isBefore(now);
+        });
+        break;
+
+      case 'everything':
+        filteredEvents = sourceData;
+        break;
+
+      default:
+        filteredEvents = sourceData;
+        break;
+    }
+
+    // 3. ОБНОВЛЕНИЕ СОСТОЯНИЯ: Обновляем активный фильтр
+    setActiveFilter(filterValue);
+
+    // 4. Обновляем отображаемые события
+    setEventsData(filteredEvents);
+  };
 
   const onSave = (id: string | null) => {
     setOpenItemId((prevId) => (prevId === id ? '' : id));
@@ -49,7 +135,6 @@ export default function MainPage(): JSX.Element {
 
   const onClose = (id: string | null) => {
     setOpenItemId((prevId) => (prevId === id ? '' : id));
-    setEventsData(prevEventsData);
   };
 
   const handleDelete = (idToRemove: string) => {
@@ -223,8 +308,8 @@ export default function MainPage(): JSX.Element {
 
   return (
     <>
-      <Header />
-      <Sort />
+      <Header onFilterEvents={filterEvents} activeFilter={activeFilter} />
+      <Sort activeSort={activeSort} onSortEvents={sortEvents} />
 
       <ul className='trip-events__list'>
         {eventsData?.map((event, _) => (

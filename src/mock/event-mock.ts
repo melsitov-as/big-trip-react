@@ -47,6 +47,7 @@ export interface WaypointMock {
   photos: string[] | null;
   dateTimeBegin: Dayjs;
   dateTimeEnd: Dayjs;
+  duration: number;
   dateTimeDifference: string; // Разница в часах
   isFavorite: boolean;
   startingPrice: number;
@@ -551,6 +552,7 @@ export const getEventsMockData = (): WaypointMock => {
     photos: photos,
     dateTimeBegin: dateTimeBegin,
     dateTimeEnd: dateTimeEnd,
+    duration: dateTimeEnd.diff(dateTimeBegin, 'minute'),
     dateTimeDifference: formatDuration(dateTimeEnd, dateTimeBegin),
     isFavorite: getRandomFlag(),
     startingPrice: startingPrice,

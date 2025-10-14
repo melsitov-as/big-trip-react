@@ -1,6 +1,18 @@
 import type { JSX } from 'react';
 
-export default function Header(): JSX.Element {
+interface FilterProps {
+  activeFilter: string;
+  onFilterEvents: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}
+
+export default function Filter({
+  activeFilter,
+  onFilterEvents,
+}: FilterProps): JSX.Element {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onFilterEvents(e);
+  };
+
   return (
     <div className='trip-controls__filters'>
       <h2 className='visually-hidden'>Filter events</h2>
@@ -12,7 +24,8 @@ export default function Header(): JSX.Element {
             type='radio'
             name='trip-filter'
             value='everything'
-            checked
+            checked={activeFilter === 'everything'}
+            onChange={onFilterEvents}
           />
           <label
             className='trip-filters__filter-label'
@@ -29,6 +42,8 @@ export default function Header(): JSX.Element {
             type='radio'
             name='trip-filter'
             value='future'
+            checked={activeFilter === 'future'}
+            onChange={onFilterEvents}
           />
           <label className='trip-filters__filter-label' htmlFor='filter-future'>
             Future
@@ -42,6 +57,8 @@ export default function Header(): JSX.Element {
             type='radio'
             name='trip-filter'
             value='past'
+            checked={activeFilter === 'past'}
+            onChange={onFilterEvents}
           />
           <label className='trip-filters__filter-label' htmlFor='filter-past'>
             Past
