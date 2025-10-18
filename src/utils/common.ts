@@ -1,24 +1,17 @@
 import dayjs, { Dayjs } from 'dayjs';
 import type { WaypointMock } from '../mock/event-mock';
 
-// --- Общий интерфейс для данных путевой точки (Waypoint) ---
-
-// Определяем минимальный интерфейс, содержащий поля, которые используются
-// в функциях этого файла (сортировка, форматирование).
 interface WaypointData {
   id: number | null;
   waypointType: string;
   city: string;
   dateTimeBegin: Dayjs;
   dateTimeEnd: Dayjs;
-  dateTimeDifference: number; // Разница в часах
+  dateTimeDifference: number;
   startingPrice: number;
   totalPrice: number;
-  // Offers должен быть либо объектом (Record<string, any>), либо null
   offers: Record<string, unknown> | null;
 }
-
-// --- Константы и простые утилиты ---
 
 export const CSS_SELECTOR_EVENT_FAVORITE_ACTIVE: string =
   'event__favorite-btn--active';
@@ -63,15 +56,15 @@ export const getRandomPositiveInteger = (a: number, b: number): number => {
 
 // --- Функции для форматирования HTML и данных ---
 
-const HTML_CITY_TEMPLATE_SUFFIX: string = ' &mdash; ';
-const HTML_ROUTE_SUFFIX_LENGTH: number = 9; // Длина ' &mdash; ' (включая пробел в начале)
+const HTML_CITY_TEMPLATE_SUFFIX: string = '-';
+const HTML_ROUTE_SUFFIX_LENGTH: number = 1; // Длина ' &mdash; ' (включая пробел в начале)
 
 /**
  * Генерирует HTML-шаблон города с разделителем.
  * @param city Название города.
  * @returns HTML-строка.
  */
-export const getHTMLPointCityTemplate = (city: string): string =>
+export const getHTMLPointCityTemplate = (city: string | undefined): string =>
   `${city}${HTML_CITY_TEMPLATE_SUFFIX}`;
 
 /**
@@ -80,25 +73,31 @@ export const getHTMLPointCityTemplate = (city: string): string =>
  * @returns HTML-строка с городами маршрута.
  */
 export const getEventRouteCitiesTemplate = (
-  waypointsData: WaypointData[]
+  waypointsData: WaypointMock[] | null
 ): string => {
-  let route = '';
+  let route = ''; // 1. Проверяем, существует ли массив (если он null, возвращаем пустую строку)
+
+  if (!waypointsData) {
+    return '';
+  }
 
   for (let i = 0; i < waypointsData.length; i++) {
-    // Пропускаем, если текущий город совпадает с предыдущим
+    const currentWaypoint = waypointsData[i];
+    const previousWaypoint = i > 0 ? waypointsData[i - 1] : null;
+
+    // 3. Пропускаем, если текущий город совпадает с предыдущим
     if (
-      i > 0 &&
-      getHTMLPointCityTemplate(waypointsData[i].city) ===
-        getHTMLPointCityTemplate(waypointsData[i - 1].city)
+      previousWaypoint &&
+      getHTMLPointCityTemplate(currentWaypoint?.city) ===
+        getHTMLPointCityTemplate(previousWaypoint.city)
     ) {
       continue;
     }
 
-    const cityTemplate = getHTMLPointCityTemplate(waypointsData[i].city);
+    const cityTemplate = getHTMLPointCityTemplate(currentWaypoint?.city);
     route += cityTemplate;
   }
 
-  // Удаляем последний разделитель (9 символов)
   return route.slice(0, -HTML_ROUTE_SUFFIX_LENGTH);
 };
 
@@ -203,10 +202,13 @@ export const sortByEvent = (
   waypointA: WaypointMock,
   waypointB: WaypointMock
 ): number => {
-  const a: string = waypointA.waypointType[0];
-  const b: string = waypointB.waypointType[0];
+  const a: string | undefined = waypointA.waypointType?.[0];
+  const b: string | undefined = waypointB.waypointType?.[0];
 
-  // Z-A сортировка
+  if (!a || !b) {
+    return 0;
+  }
+
   if (a.toLowerCase() < b.toLowerCase()) {
     return -1;
   }
@@ -224,11 +226,15 @@ export const sortByTimeDifference = (
   waypointA: WaypointMock,
   waypointB: WaypointMock
 ): number => {
-  if (waypointA.duration < waypointB.duration) {
-    return 1;
+  // Используем 0, если duration равно null или undefined
+  const durationA = waypointA.duration ?? 0;
+  const durationB = waypointB.duration ?? 0; // Сортировка по возрастанию (A-Z) или убыванию (Z-A)
+
+  if (durationA < durationB) {
+    return 1; // waypointA (меньшее значение) идет после waypointB (большее значение) -> УБЫВАЮЩАЯ
   }
-  if (waypointA.duration > waypointB.duration) {
-    return -1;
+  if (durationA > durationB) {
+    return -1; // waypointA (большее значение) идет перед waypointB (меньшее значение) -> УБЫВАЮЩАЯ
   }
   return 0;
 };
@@ -240,7 +246,11 @@ export const sortByTimeDifference = (
 export const sortByPrice = (
   waypointA: WaypointMock,
   waypointB: WaypointMock
-): number => waypointB.startingPrice - waypointA.startingPrice;
+): number => {
+  const durationA = waypointA.duration ?? 0;
+  const durationB = waypointB.duration ?? 0;
+  return durationB - durationA;
+};
 
 /**
  * Сортировка по количеству офферов (по убыванию).
@@ -251,10 +261,8 @@ export const sortByOffers = (
   waypointB: WaypointMock
 ): number => {
   // Безопасное получение длины объекта offers
-  const lengthA: number =
-    waypointA.offers === null ? 0 : Object.keys(waypointA.offers).length;
-  const lengthB: number =
-    waypointB.offers === null ? 0 : Object.keys(waypointB.offers).length;
+  const lengthA: number = Object.keys(waypointA.offers ?? {}).length;
+  const lengthB: number = Object.keys(waypointB.offers ?? {}).length;
 
   // Сортировка по убыванию
   if (lengthA < lengthB) {

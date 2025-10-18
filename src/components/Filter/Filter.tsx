@@ -1,8 +1,10 @@
 import type { JSX } from 'react';
 
 interface FilterProps {
-  activeFilter: string;
-  onFilterEvents: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  activeFilter: string | undefined;
+  onFilterEvents:
+    | ((e: React.ChangeEvent<HTMLInputElement>) => void)
+    | undefined;
 }
 
 export default function Filter({
@@ -10,6 +12,10 @@ export default function Filter({
   onFilterEvents,
 }: FilterProps): JSX.Element {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!onFilterEvents) {
+      return null;
+    }
+
     onFilterEvents(e);
   };
 

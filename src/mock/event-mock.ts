@@ -1,11 +1,7 @@
 import dayjs, { Dayjs } from 'dayjs';
 import { nanoid } from 'nanoid';
-// Предполагаем, что эта функция корректно экспортируется из вашего utils-файла
 import { getRandomPositiveInteger } from '../utils/common.ts';
 
-// --- Типы данных ---
-
-/** Тип для возможных значений путевых точек */
 export type WaypointType =
   | 'Taxi'
   | 'Bus'
@@ -17,48 +13,41 @@ export type WaypointType =
   | 'Sightseeing'
   | 'Restaurant';
 
-/** Структура одного оффера в исходных массивах */
-export type OfferItemTemplate = [string, number]; // [Название оффера, Цена]
+export type OfferItemTemplate = [string, number];
 
-/** Структура одного оффера в сгенерированном объекте Waypoint */
 export interface Offer {
   id: string;
   isChecked: boolean;
-  offer: string; // Название оффера (ключ)
+  offer: string;
   price: number;
 }
 
-/** Объект офферов, где ключ - это название оффера */
-// export type OffersObject = Record<string, Offer>;
 export type OffersObject = Record<string, Offer>;
 
-/** Структура сгенерированной путевой точки */
 export interface WaypointMock {
-  id: string;
-  isDateTimeBeginMock: boolean;
-  isDateTimeEndMock: boolean;
-  isDayAndMonthMock: boolean;
+  id: string | undefined;
+  isDateTimeBeginMock: boolean | undefined;
+  isDateTimeEndMock: boolean | undefined;
+  isDayAndMonthMock: boolean | undefined;
   waypointType: WaypointType;
-  city: string;
-  isOffers: boolean;
-  offers: OffersObject | null;
-  description: string;
-  isPhotos: boolean;
-  photos: string[] | null;
-  dateTimeBegin: Dayjs;
-  dateTimeEnd: Dayjs;
-  duration: number;
-  dateTimeDifference: string; // Разница в часах
-  isFavorite: boolean;
-  startingPrice: number;
-  totalPrice: number;
-  iconName: string;
-  iconChecked: Record<string, string>;
+  city: string | undefined;
+  isOffers: boolean | undefined;
+  offers: OffersObject | undefined;
+  description: string | undefined;
+  isPhotos: boolean | undefined;
+  photos: string[] | undefined;
+  dateTimeBegin: Dayjs | undefined;
+  dateTimeEnd: Dayjs | undefined;
+  duration: number | undefined;
+  dateTimeDifference: string | undefined;
+  isFavorite: boolean | undefined;
+  startingPrice: number | undefined;
+  totalPrice: number | undefined;
+  iconName: string | undefined;
+  iconChecked: Record<string, string> | undefined;
 }
 
-/** Тип для объекта, который отслеживает выбранные иконки */
 type IconCheckedState = Record<string, string>;
-// Дополнительный тип для ключей, которые могут быть "checked"
 type CheckedIconName =
   | 'taxi'
   | 'bus'
@@ -70,8 +59,6 @@ type CheckedIconName =
   | 'sightseeing'
   | 'restaurant';
 
-// --- Константы ---
-
 const LAST_YEAR: number = 365;
 const LAST_YEAR_IN_MINUTES: number = 525600;
 const FIVE_DAYS_IN_MINUTES: number = 7200;
@@ -82,7 +69,7 @@ export const flag: Record<'MOCK' | 'EDIT_FORM_UPDATE', string> = {
   EDIT_FORM_UPDATE: 'edit_form_update',
 };
 
-const WAYPOINTS_LIST: WaypointType[] = [
+export const WAYPOINTS_LIST: WaypointType[] = [
   'Taxi',
   'Bus',
   'Train',
@@ -146,8 +133,6 @@ const shortMonths: Record<string, string> = {
   DEC: 'DEC',
 };
 
-// --- Вспомогательные функции ---
-
 /**
  * Генерирует случайный элемент в массиве.
  * @param data Входной массив.
@@ -155,10 +140,6 @@ const shortMonths: Record<string, string> = {
  */
 export const getRandomItem = <T>(data: T[]): T =>
   data[getRandomPositiveInteger(0, data.length - 1)];
-
-// Функция getRandomArrayShuffeled не используется в итоговом моке, оставляем без типизации, чтобы избежать ошибки с отсутствием импорта shuffle
-// const getRandomArrayShuffeled = (array) =>
-//   shuffle(array).slice(0, getRandomPositiveInteger(1, array.length));
 
 /**
  * Генерирует массив случайной длины из начала исходного массива.
@@ -189,10 +170,10 @@ const getPhotoUrl = (_number: number): string =>
  * @param isPhotos Флаг, указывающий, нужно ли генерировать фото.
  * @returns Массив URL или null.
  */
-export const getPhotosUrlsArray = (isPhotos: boolean): string[] | null =>
+export const getPhotosUrlsArray = (isPhotos: boolean): string[] | undefined =>
   isPhotos
     ? Array.from({ length: getRandomPositiveInteger(0, 20) }, getPhotoUrl)
-    : null;
+    : undefined;
 
 /**
  * Генерирует случайный булевый флаг.
@@ -236,46 +217,30 @@ const getDateTimeEnd = (timeData: Dayjs): Dayjs =>
     'minute'
   );
 
-// const dateTimeDifferenсe: number = getDateTimeEnd.diff(dateTimeBegin, 'minutes');
-
 function formatDuration(dateTimeEnd: Dayjs, dateTimeBegin: Dayjs): string {
-  // 1. Вычисляем общую разницу в минутах
   const totalMinutes: number = dateTimeEnd.diff(dateTimeBegin, 'minute');
-
-  // Если разница отрицательная или нулевая, возвращаем "0m"
   if (totalMinutes <= 0) {
     return '0m';
   }
 
-  // 2. Вычисляем часы и оставшиеся минуты
   const hours: number = Math.floor(totalMinutes / 60);
   const minutes: number = totalMinutes % 60;
 
   let result: string = '';
 
-  // 3. Форматируем часы (выводим только если hours > 0)
   if (hours > 0) {
     result += `${hours}h`;
   }
 
-  // 4. Форматируем минуты (выводим только если minutes > 0)
   if (minutes > 0) {
-    // Добавляем пробел перед минутами, если часы уже были добавлены
     if (result.length > 0) {
       result += ' ';
     }
     result += `${minutes}m`;
   }
 
-  // 💡 Оптимизация: Для случаев, когда часы > 0, а минуты === 0 (например, 2h 0m -> 2h)
-  // Ваша логика с `if (hours > 0 && minutes === 0)` уже обрабатывает этот случай,
-  // но можно убрать лишнюю логику и полагаться на финишный `result`.
-
   return result.trim();
 }
-
-// Функция getOrdersList не используется в итоговом моке
-// const getOrdersList = (array) => { ... }
 
 /**
  * Генерирует шаблон объекта офферов.
@@ -283,70 +248,30 @@ function formatDuration(dateTimeEnd: Dayjs, dateTimeBegin: Dayjs): string {
  * @param callback Функция для определения, отмечен ли оффер.
  * @returns Объект OffersObject.
  */
-// export const getOffersObjTemplate = (
-//   array: OfferItemTemplate[],
-//   callbackOrBoolean: (() => boolean) | boolean
-// ): OffersObject | null => {
-//   if (!array) {
-//     return null;
-//   }
-
-//   // Создаем типизированный объект
-//   const obj: OffersObject = {};
-
-//   array.forEach((item, index) => {
-//     const offerName = item[0];
-//     const offerPrice = item[1];
-
-//     // Присваиваем свойства прямо объекту, используя явную структуру Offer
-//     obj[offerName] = {
-//       id: nanoid(),
-//       isChecked: callbackOrBoolean(),
-//       offer: offerName,
-//       price: offerPrice,
-//     };
-//   });
-
-//   // Оригинальная логика цикла for...in была заменена на более чистый forEach,
-//   // так как она дублировала инициализацию.
-
-//   return obj;
-// };
 
 export const getOffersObjTemplate = (
   array: OfferItemTemplate[],
   callbackOrBoolean: (() => boolean) | boolean
-): OffersObject | null => {
-  // 1. Исправляем проверку: 'array' не может быть null/undefined,
-  // но может быть пустым (length === 0). Лучше проверить на undefined/null явно.
+): OffersObject | undefined => {
   if (array === null || array === undefined) {
-    return null;
+    return undefined;
   }
 
-  // 2. Инициализируем isCheckedValue до цикла
   let isCheckedValue: boolean;
 
-  // 3. Исправляем ошибку: определяем isCheckedValue, сужая тип (Type Narrowing)
   if (typeof callbackOrBoolean === 'function') {
-    // Если это функция, вызываем её один раз
     isCheckedValue = callbackOrBoolean();
   } else {
-    // Если это boolean, используем его напрямую
     isCheckedValue = callbackOrBoolean;
   }
 
-  // Создаем типизированный объект
   const obj: OffersObject = {};
 
   array.forEach((item) => {
-    // 4. Уточняем типы для OfferItemTemplate (если это кортеж [string, number])
     const offerName = item[0];
-    const offerPrice = item[1]; // Ожидаем number
-
-    // Присваиваем свойства прямо объекту, используя явную структуру Offer
+    const offerPrice = item[1];
     obj[offerName] = {
       id: nanoid(),
-      // 5. Исправляем ошибку: используем уже вычисленное значение
       isChecked: isCheckedValue,
       offer: offerName,
       price: offerPrice,
@@ -365,7 +290,7 @@ export const getOffersObjTemplate = (
 export const getOffersMockFullOrEmpty = (
   array: OfferItemTemplate[],
   flagData: string
-): OffersObject | null => {
+): OffersObject | undefined => {
   if (flagData === flag.MOCK) {
     return getOffersObjTemplate(array, getRandomFlag);
   }
@@ -374,7 +299,7 @@ export const getOffersMockFullOrEmpty = (
     return getOffersObjTemplate(array, () => false);
   }
 
-  return null;
+  return undefined;
 };
 
 /**
@@ -386,7 +311,7 @@ export const getOffersMockFullOrEmpty = (
 export const getOffers = (
   waypointType: WaypointType,
   flagData: string
-): OffersObject | null => {
+): OffersObject | undefined => {
   switch (waypointType) {
     case 'Taxi':
       return getOffersMockFullOrEmpty(TAXI_OFFERS_LIST, flagData);
@@ -400,7 +325,7 @@ export const getOffers = (
       return getOffersMockFullOrEmpty(SIGHTSEEING_OFFERS_LIST, flagData);
 
     default:
-      return null;
+      return undefined;
   }
 };
 
@@ -427,8 +352,6 @@ export const getWaypointFormattedDate = (data: {
  */
 const getIconName = (dataIconName: WaypointType): string =>
   dataIconName.toLowerCase();
-
-/** Глобальное состояние для имитации отмеченных иконок */
 let isIconsChecked: IconCheckedState = {
   isTaxiChecked: '',
   isBusChecked: '',
@@ -436,8 +359,8 @@ let isIconsChecked: IconCheckedState = {
   isShipChecked: '',
   isDriveChecked: '',
   isFlightChecked: '',
-  isCheckInChecked: '', // Исправлено на правильный camelCase: 'isCheckInChecked'
-  isSightseeingChecked: '', // Исправлено на правильный camelCase: 'isSightseeingChecked'
+  isCheckInChecked: '',
+  isSightseeingChecked: '',
   isRestaurantChecked: '',
 };
 
@@ -488,8 +411,6 @@ const getIconChecked = (
       break;
   }
 
-  // Возвращаем мутированный или новый объект в зависимости от того, как вы хотите
-  // обрабатывать глобальное состояние. В данном случае возвращаем копию:
   return newIconsChecked;
 };
 
@@ -499,7 +420,10 @@ const getIconChecked = (
  * @param price Начальная цена.
  * @returns Общая цена.
  */
-const getTotalPrice = (offers: OffersObject | null, price: number): number => {
+const getTotalPrice = (
+  offers: OffersObject | undefined,
+  price: number
+): number => {
   let totalPrice = price;
 
   if (offers) {
@@ -518,24 +442,19 @@ const getTotalPrice = (offers: OffersObject | null, price: number): number => {
  * @returns Объект WaypointMock.
  */
 export const getEventsMockData = (): WaypointMock => {
-  // Все константы типизированы на основе их исходных массивов
   const waypointType: WaypointType = getRandomItem(WAYPOINTS_LIST);
   const description: string = getDescription(SENTENCES_LIST);
   const isPhotos: boolean = getRandomFlag();
-  const photos: string[] | null = getPhotosUrlsArray(isPhotos);
+  const photos: string[] | undefined = getPhotosUrlsArray(isPhotos);
   const startingPrice: number = getRandomPositiveInteger(100, 1000);
-  const offers: OffersObject | null = getOffers(waypointType, flag.MOCK);
+  const offers: OffersObject | undefined = getOffers(waypointType, flag.MOCK);
 
   const dateTimeBegin: Dayjs = getDateTimeBegin();
   const dateTimeEnd: Dayjs = getDateTimeEnd(dateTimeBegin);
-  // Используем 'hour' для разницы в часах. Dayjs возвращает number.
-
   const iconName: string = getIconName(waypointType);
 
   const totalPrice: number = getTotalPrice(offers, startingPrice);
 
-  // Флаг isOffers в оригинальном коде был жестко установлен в true,
-  // здесь делаем его более логичным, проверяя наличие offers
   const isOffers: boolean = Boolean(offers);
 
   return {

@@ -73,9 +73,10 @@ main {
 }
 
 #root {
-  max-width: 1280px;
+  /* max-width: 1280px; */
+  width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
+  /* padding: 2rem; */
   /* text-align: center; */
   text-align: left;
 }
@@ -86,7 +87,8 @@ main {
   -ms-flex-direction: column;
   flex-direction: column;
   height: 100%;
-  min-width: 1200px;
+  /* min-width: 1200px; */
+  width: 1200px;
   padding: 0;
   margin: 0;
   font-size: 17px;
@@ -507,14 +509,18 @@ main {
 }
 
 .trip-events {
-  padding-top: 22px;
+  /* padding-top: 22px; */
+  margin-top: 22px;
 }
 .trip-events--hidden {
   display: none;
 }
 
 .trip-events__trip-sort {
-  padding-top: 23px;
+  /* Оставить только отступ, нужный для отделения сортировки от списка событий */
+  /* padding-top: 23px; */ /* <-- Убрать */
+  padding-bottom: 8px; /* <-- Можно использовать padding-bottom для отступа от списка */
+  margin-top: 23px; /* <-- Добавить, если нужен отступ внутри .trip-events */
   margin-bottom: 8px;
 }
 
@@ -538,8 +544,9 @@ main {
 }
 
 .trip-events__item {
-  margin-bottom: 54px;
-  margin-left: auto;
+  /* margin-bottom: 54px; */
+  /* margin-left: auto; */
+  margin: 0 auto 54px;
 }
 
 .trip-sort {

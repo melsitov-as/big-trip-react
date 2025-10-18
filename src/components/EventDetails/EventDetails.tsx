@@ -1,8 +1,9 @@
 import React, {
   useEffect,
   useRef,
-  type ChangeEventHandler,
+  type Dispatch,
   type JSX,
+  type SetStateAction,
 } from 'react';
 import type { WaypointMock } from '../../mock/event-mock';
 import flatpickr from 'flatpickr';
@@ -10,24 +11,23 @@ import 'flatpickr/dist/flatpickr.min.css';
 import dayjs, { Dayjs } from 'dayjs';
 
 interface EventDetailsProps {
-  id: string;
-  eventData: WaypointMock;
-  /** Функция, которая будет вызвана для закрытия (сворачивания) */
+  id: string | undefined;
+  eventData: WaypointMock | null;
   onClose: () => void;
   onDelete: (e: React.MouseEvent) => void;
-  onSave: (id: string | null) => void;
+  onSave: (id: string | undefined) => void;
   onEventTypeChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
-  prevEventsData: WaypointMock[];
-  setEventsData: React.Dispatch<React.SetStateAction<WaypointMock[]>>;
+  prevEventsData: WaypointMock[] | null;
+  setEventsData: Dispatch<SetStateAction<WaypointMock[] | null>>;
   onCityChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
   onOfferChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
   onDateTimeStartChange: (date: string) => void;
@@ -46,23 +46,16 @@ export default function EventDetails({
   setEventsData,
   onCityChange,
   onOfferChange,
-  onDateTimeStartChange,
 }: EventDetailsProps): JSX.Element {
-  // 💥 ХУК ДЛЯ ЗАКРЫТИЯ ПО ESC
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      // 1. Проверяем, что нажата клавиша 'Escape'
       if (event.key === 'Escape') {
-        // 2. Вызываем переданную функцию закрытия
         onClose();
         setEventsData(prevEventsData);
       }
     };
-    // Добавляем слушателя события к документу, когда компонент открыт
     document.addEventListener('keydown', handleEscape);
 
-    // 3. ОЧИСТКА: Удаляем слушателя, когда компонент размонтируется
-    // (т.е. когда форма закрывается)
     return () => {
       document.removeEventListener('keydown', handleEscape);
     };
@@ -71,32 +64,25 @@ export default function EventDetails({
   const startTimeRef = useRef<HTMLInputElement>(null);
   const endTimeRef = useRef<HTMLInputElement>(null);
 
-  // Рефы для хранения экземпляров flatpickr
   const fpStartRef = useRef<flatpickr.Instance | null>(null);
   const fpEndRef = useRef<flatpickr.Instance | null>(null);
-
-  const handleDateTimeStartChange = (
-    e: ChangeEventHandler<HTMLInputElement>
-  ) => {
-    // onDateTimeStartChange(date);
-
-    console.log(e);
-  };
 
   useEffect(() => {
     const startTimeInput = startTimeRef.current;
     const endTimeInput = endTimeRef.current;
-
-    // Выходим, если DOM-элементы еще не смонтированы
     if (!startTimeInput || !endTimeInput) {
       return;
     }
-
-    // --- ФУНКЦИЯ ОБНОВЛЕНИЯ СОСТОЯНИЯ REACT ---
-    // Вынесем логику обновления состояния в отдельную функцию для чистоты
-    const updateEventsData = (newStartDayjs: Dayjs, newEndDayjs: Dayjs) => {
+    const updateEventsData = (
+      newStartDayjs: Dayjs | undefined,
+      newEndDayjs: Dayjs | undefined
+    ) => {
       setEventsData((prevEvents) => {
-        return prevEvents.map((event) => {
+        if (!prevEvents) {
+          return null;
+        }
+
+        return prevEvents?.map((event) => {
           if (event.id === id) {
             return {
               ...event,
@@ -109,78 +95,57 @@ export default function EventDetails({
       });
     };
 
-    // --- Инициализация календаря НАЧАЛА ---
     const fpStart = flatpickr(startTimeInput, {
       enableTime: true,
       time_24hr: true,
       dateFormat: 'd/m/y H:i',
-      defaultDate: eventData.dateTimeBegin.toDate(),
+      defaultDate: eventData?.dateTimeBegin?.toDate(),
 
-      // Устанавливаем максимальную дату: это дата в календаре End
-      maxDate: eventData.dateTimeEnd.toDate(),
+      maxDate: eventData?.dateTimeEnd?.toDate(),
 
       onChange: (selectedDates) => {
         const newStartDate = selectedDates[0];
-
-        // 1. ОБНОВЛЕНИЕ КАЛЕНДАРЯ КОНЦА (maxDate)
-        // Обновляем опцию minDate для календаря конца,
-        // чтобы он не позволял выбрать дату раньше начала.
         if (fpEndRef.current && newStartDate) {
           fpEndRef.current.set('minDate', newStartDate);
         }
 
-        // 2. ОБНОВЛЕНИЕ СОСТОЯНИЯ REACT
-        // Если дата начала была выбрана, обновляем стейт.
         if (newStartDate) {
           const newStartDayjs = dayjs(newStartDate);
-          // Для конца используем текущее значение, если оно есть
           const currentEndDayjs = fpEndRef.current
             ? dayjs(fpEndRef.current.selectedDates[0])
-            : eventData.dateTimeEnd;
+            : eventData?.dateTimeEnd;
 
           updateEventsData(newStartDayjs, currentEndDayjs);
         }
       },
     });
-
-    // --- Инициализация календаря КОНЦА ---
     const fpEnd = flatpickr(endTimeInput, {
       enableTime: true,
       time_24hr: true,
       dateFormat: 'd/m/y H:i',
-      defaultDate: eventData.dateTimeEnd.toDate(),
-
-      // Устанавливаем минимальную дату: это дата в календаре Start
-      minDate: eventData.dateTimeBegin.toDate(),
+      defaultDate: eventData?.dateTimeEnd?.toDate(),
+      minDate: eventData?.dateTimeBegin?.toDate(),
 
       onChange: (selectedDates) => {
         const newEndDate = selectedDates[0];
-
-        // 1. ОБНОВЛЕНИЕ КАЛЕНДАРЯ НАЧАЛА (minDate)
-        // Обновляем опцию maxDate для календаря начала,
-        // чтобы он не позволял выбрать дату позже конца.
         if (fpStartRef.current && newEndDate) {
           fpStartRef.current.set('maxDate', newEndDate);
         }
 
-        // 2. ОБНОВЛЕНИЕ СОСТОЯНИЯ REACT
         if (newEndDate) {
           const newEndDayjs = dayjs(newEndDate);
-          // Для начала используем текущее значение
           const currentStartDayjs = fpStartRef.current
             ? dayjs(fpStartRef.current.selectedDates[0])
-            : eventData.dateTimeBegin;
+            : eventData?.dateTimeBegin;
 
           updateEventsData(currentStartDayjs, newEndDayjs);
         }
       },
     });
 
-    // Сохраняем экземпляры flatpickr в рефах
     fpStartRef.current = fpStart;
     fpEndRef.current = fpEnd;
 
-    // --- Функция очистки ---
     return () => {
       if (fpStartRef.current) {
         fpStartRef.current.destroy();
@@ -191,37 +156,9 @@ export default function EventDetails({
         fpEndRef.current = null;
       }
     };
-    // Зависимости: id, eventData, setEventsData (нужны для правильного обновления)
-  }, [id, eventData.dateTimeBegin, eventData.dateTimeEnd, setEventsData]);
-
-  // useEffect(() => {
-  //   const startTimeInput = startTimeRef.current;
-  //   const endTimeInput = endTimeRef.current;
-
-  //   let fpStart = flatpickr(startTimeInput, {
-  //     // dateFormat: "d.m.Y H:i",
-  //     dateFormat: 'd/m/Y H:i',
-  //     enableTime: true,
-  //     // dateFormat: "Y-m-d H:i",
-  //     maxDate: endTimeRef.defaultValue,
-  //   });
-
-  //   let fpEnd = flatpickr(endTimeInput, {
-  //     // dateFormat: "d.m.Y H:i",
-  //     dateFormat: 'd/m/Y H:i',
-  //     enableTime: true,
-  //     // dateFormat: "Y-m-d H:i",
-  //     minDate: startTimeRef.value,
-  //   });
-
-  //   return () => {
-  //     fpStart.destroy();
-  //     fpEnd.destroy();
-  //   };
-  // }, []);
+  }, [id, eventData?.dateTimeBegin, eventData?.dateTimeEnd, setEventsData]);
 
   const handleEventTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // name будет 'event-type', а value будет 'taxi', 'bus' и т.д.
     onEventTypeChange(id, e);
   };
 
@@ -252,7 +189,7 @@ export default function EventDetails({
               className='event__type-icon'
               width='17'
               height='17'
-              src={`src/assets/img/icons/${eventData.waypointType}.png`}
+              src={`src/assets/img/icons/${eventData?.waypointType}.png`}
               alt='Event type icon'
             />
           </label>
@@ -273,8 +210,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Taxi'
-                  checked={eventData.waypointType === 'Taxi'}
-                  // onChange={handleEventTypeChange}
+                  checked={eventData?.waypointType === 'Taxi'}
                   onChange={(e) => handleEventTypeChange(e)}
                 />
                 <label
@@ -292,7 +228,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Bus'
-                  checked={eventData.waypointType === 'Bus'}
+                  checked={eventData?.waypointType === 'Bus'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -310,7 +246,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Train'
-                  checked={eventData.waypointType === 'Train'}
+                  checked={eventData?.waypointType === 'Train'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -328,7 +264,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Ship'
-                  checked={eventData.waypointType === 'Ship'}
+                  checked={eventData?.waypointType === 'Ship'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -346,7 +282,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Drive'
-                  checked={eventData.waypointType === 'Drive'}
+                  checked={eventData?.waypointType === 'Drive'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -364,7 +300,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Flight'
-                  checked={eventData.waypointType === 'Flight'}
+                  checked={eventData?.waypointType === 'Flight'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -382,7 +318,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Check-in'
-                  checked={eventData.waypointType === 'Check-in'}
+                  checked={eventData?.waypointType === 'Check-in'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -400,7 +336,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Sightseeing'
-                  checked={eventData.waypointType === 'Sightseeing'}
+                  checked={eventData?.waypointType === 'Sightseeing'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -418,7 +354,7 @@ export default function EventDetails({
                   type='radio'
                   name='event-type'
                   value='Restaurant'
-                  checked={eventData.waypointType === 'Restaurant'}
+                  checked={eventData?.waypointType === 'Restaurant'}
                   onChange={handleEventTypeChange}
                 />
                 <label
@@ -437,19 +373,18 @@ export default function EventDetails({
             className='event__label  event__type-output'
             htmlFor='event-destination-1'
           >
-            {eventData.waypointType}
+            {eventData?.waypointType}
           </label>
           <input
             className='event__input event__input--destination'
             id='event-destination-1'
             type='text'
             name='event-destination'
-            value={eventData.city}
+            value={eventData?.city}
             onChange={handleCityChange}
             list='destination-list-1'
           />
           <datalist id='destination-list-1'>
-            {/* Генерация опций из массива */}
             {cities.map((city) => (
               <option key={city} value={city}></option>
             ))}
@@ -465,9 +400,7 @@ export default function EventDetails({
             id='event-start-time-1'
             type='text'
             ref={startTimeRef}
-            // Используем заранее отформатированное значение
-            // value={startTimeInitialValue}
-            defaultValue={eventData.dateTimeBegin.format('DD/MM/YY HH:mm')}
+            defaultValue={eventData?.dateTimeBegin?.format('DD/MM/YY HH:mm')}
           />
           &mdash;
           <label className='visually-hidden' htmlFor='event-end-time-1'>
@@ -478,16 +411,14 @@ export default function EventDetails({
             id='event-end-time-1'
             type='text'
             ref={endTimeRef}
-            // Используем заранее отформатированное значение
-            // defaultValue={endTimeInitialValue}
-            defaultValue={eventData.dateTimeEnd.format('DD/MM/YY HH:mm')}
+            defaultValue={eventData?.dateTimeEnd?.format('DD/MM/YY HH:mm')}
           />
         </div>
 
         <div className='event__field-group  event__field-group--price'>
           <label className='event__label' htmlFor='event-price-1'>
             <span className='visually-hidden'>Price</span>
-            &euro; {eventData.totalPrice}
+            &euro; {eventData?.totalPrice}
           </label>
           <input
             className='event__input  event__input--price'
@@ -514,15 +445,14 @@ export default function EventDetails({
       </header>
       <section className='event__details'>
         <section className='event__section  event__section--offers'>
-          {eventData.offers && (
+          {eventData?.offers && (
             <h3 className='event__section-title  event__section-title--offers'>
               Offers
             </h3>
           )}
           <div className='event__available-offers'>
-            {eventData.offers &&
-              Object.entries(eventData.offers).map(([key, offer]) => (
-                // Обязательно добавляем уникальный key!
+            {eventData?.offers &&
+              Object.entries(eventData?.offers).map(([key, offer]) => (
                 <div className='event__offer-selector'>
                   <input
                     className='event__offer-checkbox  visually-hidden'
@@ -531,7 +461,7 @@ export default function EventDetails({
                     name='event-offer-luggage'
                     value={offer.offer}
                     checked={
-                      eventData.offers?.[`${offer.offer}`]?.isChecked || false
+                      eventData?.offers?.[`${offer.offer}`]?.isChecked || false
                     }
                     onChange={handleOfferChange}
                   />
@@ -553,20 +483,15 @@ export default function EventDetails({
             Destination
           </h3>
           <p className='event__destination-description'>
-            {/* Geneva is a city in Switzerland that lies at the southern tip of
-            expansive Lac Léman (Lake Geneva). Surrounded by the Alps and Jura
-            mountains, the city has views of dramatic Mont Blanc. */}
-            {eventData.description}
+            {eventData?.description}
           </p>
 
-          {eventData.photos && (
+          {eventData?.photos && (
             <div className='event__photos-container'>
               <div className='event__photos-tape'>
-                {/* ИСПРАВЛЕНИЕ 1: Оберните вызов map в фигурные скобки */}
-                {eventData.photos.map((photo, index) => (
+                {eventData?.photos.map((photo, index) => (
                   <img
                     className='event__photo'
-                    // ИСПРАВЛЕНИЕ 2: Добавьте обязательный атрибут key
                     key={index}
                     src={photo}
                     alt='Event photo'
@@ -575,32 +500,6 @@ export default function EventDetails({
               </div>
             </div>
           )}
-
-          {/* <img
-                className='event__photo'
-                src='src/assets/img/photos/1.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='src/assets/img/photos/2.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='src/assets/img/photos/3.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='src/assets/img/photos/4.jpg'
-                alt='Event photo'
-              />
-              <img
-                className='event__photo'
-                src='src/assets/img/photos/5.jpg'
-                alt='Event photo'
-              /> */}
         </section>
       </section>
     </form>

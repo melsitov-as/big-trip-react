@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@types/flatpickr": "^3.0.2",
+    "chart.js": "^4.5.1",
     "flatpickr": "^4.6.13",
     "nanoid": "^5.1.6",
     "react": "^19.1.1",

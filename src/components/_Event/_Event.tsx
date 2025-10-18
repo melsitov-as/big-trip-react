@@ -1,31 +1,28 @@
-import type { JSX } from 'react';
-import type { Offer, WaypointMock } from '../../mock/event-mock';
+import type { Dispatch, JSX, SetStateAction } from 'react';
+import type { WaypointMock } from '../../mock/event-mock';
 import EventDetails from '../EventDetails/EventDetails';
-import type { Dayjs } from 'dayjs';
 
 interface WaypointMockProps {
-  id: string;
-  eventData: WaypointMock;
-  /** Состояние открытия/закрытия элемента */
+  id: string | undefined;
+  eventData: WaypointMock | null;
   isOpen: boolean;
-  /** Функция-обработчик клика */
-  onClose: (id: string) => void;
-  onDelete: (id: string) => void;
-  onSave: (id: string | null) => void;
-  isFavorite: boolean; // Текущий статус
-  onToggleFavorite: (id: string) => void; // Функция для изменения статуса
+  onClose: (id: string | undefined) => void;
+  onDelete: (id: string | undefined) => void;
+  onSave: (id: string | undefined) => void;
+  isFavorite: boolean | undefined; // Текущий статус
+  onToggleFavorite: (id: string | undefined) => void; // Функция для изменения статуса
   onEventTypeChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
-  prevEventsData: WaypointMock[];
-  setEventsData: React.Dispatch<React.SetStateAction<WaypointMock[]>>;
+  prevEventsData: WaypointMock[] | null;
+  setEventsData: Dispatch<SetStateAction<WaypointMock[] | null>>;
   onCityChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
   onOfferChange: (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => void;
   onDateTimeStartChange: (date: string) => void;
@@ -38,7 +35,6 @@ export default function Event({
   onClose,
   onDelete,
   onSave,
-  isFavorite,
   onToggleFavorite,
   onEventTypeChange,
   prevEventsData,
@@ -52,18 +48,12 @@ export default function Event({
   };
 
   const handleDeleteClick = (e: React.MouseEvent) => {
-    // 💥 Это предотвращает срабатывание onClick (toggle) аккордеона
     e.stopPropagation();
-
-    // Вызываем функцию удаления, передавая ID текущего элемента
     onDelete(id);
   };
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
-    // 💥 Обязательно предотвращаем всплытие, чтобы не сработал onClick аккордеона!
     e.stopPropagation();
-
-    // Вызываем переданную функцию
     onToggleFavorite(id);
   };
 
@@ -71,8 +61,6 @@ export default function Event({
     <EventDetails
       id={id}
       eventData={eventData}
-      // Передаем обработчик клика в EventDetails.
-      // Он будет использоваться для кнопки "Cancel" или "Свернуть".
       onClose={handleClose}
       onDelete={handleDeleteClick}
       onSave={onSave}
@@ -86,43 +74,41 @@ export default function Event({
   ) : (
     <div className='event'>
       <time className='event__date' dateTime='2019-03-18'>
-        {/* MAR 18 */}
-        {eventData.dateTimeBegin.format('MMM DD')}
+        {eventData?.dateTimeBegin?.format('MMM DD')}
       </time>
       <div className='event__type'>
         <img
           className='event__type-icon'
           width='42'
           height='42'
-          src={`src/assets/img/icons/${eventData.waypointType}.png`}
+          src={`src/assets/img/icons/${eventData?.waypointType}.png`}
           alt='Event type icon'
         />
       </div>
       <h3 className='event__title'>
-        {eventData.waypointType} {eventData.city}
+        {eventData?.waypointType} {eventData?.city}
       </h3>
       <div className='event__schedule'>
         <p className='event__time'>
           <time className='event__start-time' dateTime='2019-03-18T10:30'>
-            {eventData.dateTimeBegin.format('HH:mm')}
+            {eventData?.dateTimeBegin?.format('HH:mm')}
           </time>
           &mdash;
           <time className='event__end-time' dateTime='2019-03-18T11:00'>
-            {eventData.dateTimeEnd.format('HH:mm')}
+            {eventData?.dateTimeEnd?.format('HH:mm')}
           </time>
         </p>
-        <p className='event__duration'>{eventData.dateTimeDifference}</p>
+        <p className='event__duration'>{eventData?.dateTimeDifference}</p>
       </div>
       <p className='event__price'>
         &euro;&nbsp;
-        <span className='event__price-value'>{eventData.totalPrice}</span>
+        <span className='event__price-value'>{eventData?.totalPrice}</span>
       </p>
       <h4 className='visually-hidden'>Offers:</h4>
       <ul className='event__selected-offers'>
-        {eventData.offers &&
-          Object.entries(eventData.offers).map(
+        {eventData?.offers &&
+          Object.entries(eventData?.offers).map(
             ([key, offer]) =>
-              // Обязательно добавляем уникальный key!
               offer.isChecked && (
                 <li className='event__offer' key={offer.id}>
                   <span className='event__offer-title'>
@@ -137,7 +123,7 @@ export default function Event({
       </ul>
       <button
         className={`event__favorite-btn ${
-          eventData.isFavorite ? 'event__favorite-btn--active' : ''
+          eventData?.isFavorite ? 'event__favorite-btn--active' : ''
         }`}
         type='button'
         onClick={handleFavoriteClick}

@@ -1,85 +1,118 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type JSX,
-  type SetStateAction,
-} from 'react';
+import { useEffect, useState, type JSX, type SetStateAction } from 'react';
 import Header from '../../components/Header/Header';
-import Navigation from '../../components/Navigation/Navigation';
-import Filter from '../../components/Filter/Filter';
 import Sort from '../../components/Sort/Sort';
 import _Event from '../../components/_Event/_Event';
 import {
   CHECK_IN_OFFERS_LIST,
   DRIVE_OFFERS_LIST,
   FLIGHT_OFFERS_LIST,
-  getEventsMockData,
+  getDescription,
   getOffersObjTemplate,
+  getPhotosUrlsArray,
+  SENTENCES_LIST,
   SIGHTSEEING_OFFERS_LIST,
   TAXI_OFFERS_LIST,
-  type OfferItemTemplate,
   type OffersObject,
   type WaypointMock,
   type WaypointType,
 } from '../../mock/event-mock';
-import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import {
+  getEventRouteCitiesTemplate,
   sortByDay,
   sortByEvent,
   sortByOffers,
   sortByPrice,
   sortByTimeDifference,
 } from '../../utils/common';
+import NewEvent from '../../components/NewEvent/NewEvent';
+import { nanoid } from 'nanoid';
 
-const EVENTS_CARDS_COUNT: number = 5;
-
-const getEvents = (count: number) => {
-  return count > 0 ? Array.from({ length: count }, getEventsMockData) : null;
+const newEventEmpty: WaypointMock = {
+  id: nanoid(),
+  isDateTimeBeginMock: undefined,
+  isDateTimeEndMock: undefined,
+  isDayAndMonthMock: undefined,
+  waypointType: 'Flight',
+  city: undefined,
+  isOffers: false,
+  offers: getOffersObjTemplate(FLIGHT_OFFERS_LIST, false),
+  description: getDescription(SENTENCES_LIST),
+  isPhotos: true,
+  photos: getPhotosUrlsArray(true),
+  dateTimeBegin: dayjs(),
+  dateTimeEnd: dayjs(),
+  duration: undefined,
+  dateTimeDifference: undefined, // Разница в часах
+  isFavorite: undefined,
+  startingPrice: undefined,
+  totalPrice: 0,
+  iconName: undefined,
+  iconChecked: undefined,
 };
 
-export default function MainPage(): JSX.Element {
-  const [openItemId, setOpenItemId] = useState<string | null>('');
+type MainPageProps = {
+  events: WaypointMock[] | null;
+};
 
-  const [prevEventsData, setPrevEventsData] = useState<WaypointMock[]>(() => {
-    // Получаем данные при первом рендере
-    const initialEvents = getEvents(EVENTS_CARDS_COUNT);
-    return initialEvents || [];
-  });
+export default function MainPage({ events }: MainPageProps): JSX.Element {
+  const [route, setRoute] = useState<string>('');
 
-  const [eventsData, setEventsData] = useState<WaypointMock[]>(() => {
-    // Получаем данные при первом рендере
-    const initialEvents = getEvents(EVENTS_CARDS_COUNT);
-    return initialEvents || [];
-  });
+  const [openItemId, setOpenItemId] = useState<string | undefined>('');
+
+  const [prevEventsData, setPrevEventsData] = useState<WaypointMock[] | null>(
+    events
+  );
+
+  const [eventsData, setEventsData] = useState<WaypointMock[] | null>(events);
+
   const [activeFilter, setActiveFilter] = useState<string>('everything');
   const [activeSort, setActiveSort] = useState<string>('sort-day');
+
+  const [newEventOpened, setNewEventOpened] = useState<boolean>(false);
+  const [newEvent, setNewEvent] = useState<WaypointMock | null>(newEventEmpty);
+
+  useEffect(() => {
+    const newRoute = getEventRouteCitiesTemplate(eventsData);
+
+    setRoute(newRoute);
+  }, []);
+
+  useEffect(() => {
+    if (newEventOpened) {
+      setNewEvent(newEventEmpty);
+    } else {
+      setNewEvent(null);
+    }
+  }, [newEventOpened]);
 
   const sortEvents = (e: React.ChangeEvent<HTMLInputElement>) => {
     const sortValue = e.target.value;
     let sortedEvents: SetStateAction<WaypointMock[]> = [];
-    const sourceData = [...prevEventsData];
-
     switch (sortValue) {
       case 'sort-day':
-        sortedEvents = [...prevEventsData].sort(sortByDay);
+        let dataToSort = prevEventsData ?? [];
+        sortedEvents = [...dataToSort].sort(sortByDay);
         break;
 
       case 'sort-event':
-        sortedEvents = [...prevEventsData].sort(sortByEvent);
+        dataToSort = prevEventsData ?? [];
+        sortedEvents = [...dataToSort].sort(sortByEvent);
         break;
 
       case 'sort-time':
-        sortedEvents = [...prevEventsData].sort(sortByTimeDifference);
+        dataToSort = prevEventsData ?? [];
+        sortedEvents = [...dataToSort].sort(sortByTimeDifference);
         break;
 
       case 'sort-price':
-        sortedEvents = [...prevEventsData].sort(sortByPrice);
+        dataToSort = prevEventsData ?? [];
+        sortedEvents = [...dataToSort].sort(sortByPrice);
         break;
 
       case 'sort-offer':
-        sortedEvents = [...prevEventsData].sort(sortByOffers);
+        dataToSort = prevEventsData ?? [];
+        sortedEvents = [...dataToSort].sort(sortByOffers);
         break;
     }
 
@@ -91,24 +124,21 @@ export default function MainPage(): JSX.Element {
   const filterEvents = (e: React.ChangeEvent<HTMLInputElement>) => {
     const filterValue = e.target.value;
     const now = dayjs();
-    let filteredEvents = [];
-
-    // Источник данных для фильтрации должен быть полным списком
+    let filteredEvents = null;
     const sourceData = prevEventsData;
 
-    // ... (Ваша логика switch, которая была исправлена ранее) ...
     switch (filterValue) {
       case 'future':
-        filteredEvents = sourceData.filter((event) => {
+        filteredEvents = sourceData?.filter((event) => {
           const eventDate = event.dateTimeBegin;
-          return eventDate.isAfter(now);
+          return eventDate?.isAfter(now);
         });
         break;
 
       case 'past':
-        filteredEvents = sourceData.filter((event) => {
+        filteredEvents = sourceData?.filter((event) => {
           const eventDate = event.dateTimeBegin;
-          return eventDate.isBefore(now);
+          return eventDate?.isBefore(now);
         });
         break;
 
@@ -120,75 +150,90 @@ export default function MainPage(): JSX.Element {
         filteredEvents = sourceData;
         break;
     }
-
-    // 3. ОБНОВЛЕНИЕ СОСТОЯНИЯ: Обновляем активный фильтр
     setActiveFilter(filterValue);
 
-    // 4. Обновляем отображаемые события
-    setEventsData(filteredEvents);
+    setEventsData(filteredEvents ?? null);
   };
 
-  const onSave = (id: string | null) => {
+  const onSave = (id: string | undefined) => {
     setOpenItemId((prevId) => (prevId === id ? '' : id));
     setEventsData(eventsData);
   };
 
-  const onClose = (id: string | null) => {
+  const onClose = (id: string | undefined) => {
     setOpenItemId((prevId) => (prevId === id ? '' : id));
   };
 
-  const handleDelete = (idToRemove: string) => {
-    // 1. Создаем отфильтрованный список (Новое состояние)
-    const updatedEvents = prevEventsData.filter(
+  const handleDelete = (idToRemove: string | undefined) => {
+    const updatedEvents = prevEventsData?.filter(
       (event) => event.id !== idToRemove
     );
 
-    // 2. Обновляем prevEventsData НОВЫМ отфильтрованным списком
-    setPrevEventsData(updatedEvents);
+    setPrevEventsData(updatedEvents ?? null);
 
-    // 3. Обновляем eventsData НОВЫМ отфильтрованным списком
-    setEventsData(updatedEvents);
+    setEventsData(updatedEvents ?? null);
 
-    // Теперь console.log также будет работать более предсказуемо,
-    // если вы залогируете updatedEvents
     console.log('Удалено событие:', idToRemove);
     console.log('Новый список:', updatedEvents);
   };
 
-  const toggleFavorite = (idToToggle: string) => {
-    setEventsData((prevEvents) =>
-      prevEvents.map(
-        (event) =>
-          event.id === idToToggle
-            ? { ...event, isFavorite: !event.isFavorite } // Инвертируем статус
-            : event // Оставляем остальные элементы без изменений
-      )
-    );
+  const toggleFavorite = (idToToggle: string | undefined) => {
+    setEventsData((prevEvents) => {
+      if (!prevEvents) {
+        return null;
+      }
+
+      if (idToToggle === undefined) {
+        return prevEvents;
+      }
+
+      return prevEvents.map((event) =>
+        event.id === idToToggle
+          ? { ...event, isFavorite: !event.isFavorite }
+          : event
+      );
+    });
   };
 
   const toggleEventType = (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     console.log(e.target.value);
 
     const newWaypointType = e.target.value as WaypointType;
 
-    setEventsData((prevEvents) =>
-      prevEvents.map((event) =>
+    setEventsData((prevEvents) => {
+      if (!prevEvents) {
+        return null;
+      }
+
+      if (idToToggle === undefined) {
+        return prevEvents;
+      }
+
+      return prevEvents.map((event) =>
         event.id === idToToggle
           ? { ...event, waypointType: newWaypointType }
           : event
-      )
-    );
+      );
+    });
 
-    setEventsData((prevEvents) =>
-      prevEvents.map((event) => {
+    setEventsData((prevEvents) => {
+      if (!prevEvents) {
+        return null;
+      }
+
+      if (idToToggle === undefined) {
+        return prevEvents;
+      }
+
+      return prevEvents.map((event) => {
         if (event.id !== idToToggle) {
-          return event; // Возвращаем оригинальный объект
+          return event;
         }
 
-        let newOffers: OffersObject | null = null;
+        let newOffers: OffersObject | undefined = undefined;
 
         switch (event.waypointType) {
           case 'Taxi':
@@ -219,87 +264,84 @@ export default function MainPage(): JSX.Element {
             newOffers = {};
         }
         return {
-          ...event, // Копируем все старые свойства
-          offers: newOffers, // Перезаписываем только свойство 'offers'
+          ...event,
+          offers: newOffers,
         };
-      })
-    );
+      });
+    });
   };
 
   const onCityChange = (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     console.log(e.target.value);
-    setEventsData((prevEvents) =>
-      prevEvents.map(
-        (event) =>
-          event.id === idToToggle
-            ? { ...event, city: e.target.value } // Инвертируем статус
-            : event // Оставляем остальные элементы без изменений
-      )
-    );
+    setEventsData((prevEvents) => {
+      if (!prevEvents) {
+        return null;
+      }
+
+      if (idToToggle === undefined) {
+        return prevEvents;
+      }
+
+      return prevEvents.map((event) =>
+        event.id === idToToggle ? { ...event, city: e.target.value } : event
+      );
+    });
   };
 
   const onOfferChange = (
-    idToToggle: string,
+    idToToggle: string | undefined,
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const offerName = e.target.value; // Название предложения, например 'Order UBER'
+    const offerName = e.target.value;
 
-    setEventsData((prevEvents) =>
-      prevEvents.map((event) => {
-        // 1. Находим искомое событие
+    setEventsData((prevEvents) => {
+      if (!prevEvents || idToToggle === undefined) {
+        return prevEvents;
+      }
+
+      return prevEvents.map((event) => {
         if (event.id !== idToToggle) {
           return event;
         }
 
-        // Проверка на существование offers
         if (!event.offers) {
           return event;
         }
 
-        // Находим текущее состояние нужного предложения
         const currentOffer = event.offers[offerName];
 
-        // Проверка на существование конкретного предложения
         if (!currentOffer) {
           return event;
         }
 
-        // --- ИЗМЕНЕНИЕ 1: Определяем новое состояние isChecked
         const newIsChecked = !currentOffer.isChecked;
 
-        // 2. Создаем копию offers и обновляем только одно свойство
         const updatedOffers = {
-          ...event.offers, // Копируем все предложения
+          ...event.offers,
           [offerName]: {
-            // Обновляем конкретное предложение
             ...currentOffer,
-            // 3. Используем новое состояние isChecked
             isChecked: newIsChecked,
           },
         };
 
-        // --- ИЗМЕНЕНИЕ 2: Вычисляем НОВУЮ общую цену (newTotalPrice)
         let newTotalPrice = event.totalPrice;
 
         if (newIsChecked) {
-          // Если предложение ВКЛЮЧАЕТСЯ (было false, стало true)
-          newTotalPrice = event.totalPrice + currentOffer.price;
+          newTotalPrice = (event.totalPrice ?? 0) + currentOffer.price;
         } else {
-          // Если предложение ВЫКЛЮЧАЕТСЯ (было true, стало false)
-          newTotalPrice = event.totalPrice - currentOffer.price;
+          newTotalPrice = (event.totalPrice ?? 0) - currentOffer.price;
         }
 
-        // 4. Возвращаем НОВЫЙ объект события с обновленными offers И totalPrice
         return {
           ...event,
           offers: updatedOffers,
-          totalPrice: newTotalPrice, // !!! Обновляем totalPrice здесь !!!
+          totalPrice: newTotalPrice,
         };
-      })
-    );
+      });
+    });
   };
 
   const onDateTimeStartChange = (date: string) => {
@@ -308,22 +350,35 @@ export default function MainPage(): JSX.Element {
 
   return (
     <>
-      <Header onFilterEvents={filterEvents} activeFilter={activeFilter} />
+      <Header
+        onFilterEvents={filterEvents}
+        activeFilter={activeFilter}
+        onNewEventOpen={() => setNewEventOpened(true)}
+        route={route}
+      />
       <Sort activeSort={activeSort} onSortEvents={sortEvents} />
 
       <ul className='trip-events__list'>
+        {newEventOpened && (
+          <NewEvent
+            onNewEventOpen={setNewEventOpened}
+            newEvent={newEvent}
+            setNewEvent={setNewEvent}
+            eventsData={eventsData}
+            setEventsData={setEventsData}
+          />
+        )}
+
         {eventsData?.map((event, _) => (
-          <li className='trip-events__item' key={event.id}>
+          <li className='trip-events__item' key={event?.id}>
             <_Event
-              id={event.id}
+              id={event?.id}
               eventData={event}
-              isOpen={event.id === openItemId}
+              isOpen={event?.id === openItemId}
               onClose={onClose}
               onDelete={handleDelete}
-              // 👈 Передаем функцию
               onToggleFavorite={toggleFavorite}
-              // 👈 Передаем текущий статус (для отображения кнопки)
-              isFavorite={event.isFavorite}
+              isFavorite={event?.isFavorite}
               onEventTypeChange={toggleEventType}
               prevEventsData={prevEventsData}
               setEventsData={setEventsData}
