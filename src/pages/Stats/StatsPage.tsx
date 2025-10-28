@@ -392,7 +392,7 @@ export default function StatsPage({ events }: StatsPageProps): JSX.Element {
     <>
       <Header
         onFilterEvents={undefined}
-        activeFilter={undefined}
+        // activeFilter={undefined}
         onNewEventOpen={undefined}
         route={'/stats'}
       />
