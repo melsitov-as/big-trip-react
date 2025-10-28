@@ -1,16 +1,19 @@
 import type { JSX } from 'react';
+import { useAppSelector } from '../../hooks';
 
 interface FilterProps {
-  activeFilter: string | undefined;
+  // activeFilter: string | undefined;
   onFilterEvents:
     | ((e: React.ChangeEvent<HTMLInputElement>) => void)
     | undefined;
 }
 
 export default function Filter({
-  activeFilter,
+  // activeFilter,
   onFilterEvents,
 }: FilterProps): JSX.Element {
+  const activeFilterType = useAppSelector((state) => state.filterType);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!onFilterEvents) {
       return null;
@@ -30,7 +33,7 @@ export default function Filter({
             type='radio'
             name='trip-filter'
             value='everything'
-            checked={activeFilter === 'everything'}
+            checked={activeFilterType === 'everything'}
             onChange={onFilterEvents}
           />
           <label
@@ -48,7 +51,7 @@ export default function Filter({
             type='radio'
             name='trip-filter'
             value='future'
-            checked={activeFilter === 'future'}
+            checked={activeFilterType === 'future'}
             onChange={onFilterEvents}
           />
           <label className='trip-filters__filter-label' htmlFor='filter-future'>
@@ -63,7 +66,7 @@ export default function Filter({
             type='radio'
             name='trip-filter'
             value='past'
-            checked={activeFilter === 'past'}
+            checked={activeFilterType === 'past'}
             onChange={onFilterEvents}
           />
           <label className='trip-filters__filter-label' htmlFor='filter-past'>

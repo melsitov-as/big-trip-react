@@ -27,6 +27,8 @@ import {
 } from '../../utils/common';
 import NewEvent from '../../components/NewEvent/NewEvent';
 import { nanoid } from 'nanoid';
+import { useAppDispatch, useAppSelector } from '../../hooks';
+import { setFilterType } from '../../store/action';
 
 const newEventEmpty: WaypointMock = {
   id: nanoid(),
@@ -55,7 +57,12 @@ type MainPageProps = {
   events: WaypointMock[] | null;
 };
 
-export default function MainPage({ events }: MainPageProps): JSX.Element {
+// export default function MainPage({ events }: MainPageProps): JSX.Element {
+export default function MainPage(): JSX.Element {
+  const events = useAppSelector((state) => state.events);
+  const activeFilterType = useAppSelector((state) => state.filterType);
+  const dispatch = useAppDispatch();
+
   const [route, setRoute] = useState<string>('');
 
   const [openItemId, setOpenItemId] = useState<string | undefined>('');
@@ -66,7 +73,7 @@ export default function MainPage({ events }: MainPageProps): JSX.Element {
 
   const [eventsData, setEventsData] = useState<WaypointMock[] | null>(events);
 
-  const [activeFilter, setActiveFilter] = useState<string>('everything');
+  // const [activeFilter, setActiveFilter] = useState<string>(activeFilterType);
   const [activeSort, setActiveSort] = useState<string>('sort-day');
 
   const [newEventOpened, setNewEventOpened] = useState<boolean>(false);
@@ -121,6 +128,10 @@ export default function MainPage({ events }: MainPageProps): JSX.Element {
     setEventsData(sortedEvents);
   };
 
+  // const handleFilterClick = (type: FilterType) => {
+  //   dispatch(setFilterType({ filterType: type }));
+  // };
+
   const filterEvents = (e: React.ChangeEvent<HTMLInputElement>) => {
     const filterValue = e.target.value;
     const now = dayjs();
@@ -150,7 +161,7 @@ export default function MainPage({ events }: MainPageProps): JSX.Element {
         filteredEvents = sourceData;
         break;
     }
-    setActiveFilter(filterValue);
+    dispatch(setFilterType({ filterType: filterValue }));
 
     setEventsData(filteredEvents ?? null);
   };
@@ -352,7 +363,7 @@ export default function MainPage({ events }: MainPageProps): JSX.Element {
     <>
       <Header
         onFilterEvents={filterEvents}
-        activeFilter={activeFilter}
+        // activeFilter={activeFilter}
         onNewEventOpen={() => setNewEventOpened(true)}
         route={route}
       />

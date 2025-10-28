@@ -4,7 +4,7 @@ import Navigation from '../Navigation/Navigation';
 import TripInfo from '../TripInfo/TripInfo';
 
 interface HeaderProps {
-  activeFilter: string | undefined;
+  // activeFilter: string | undefined;
   onFilterEvents:
     | ((e: React.ChangeEvent<HTMLInputElement>) => void)
     | undefined;
@@ -13,7 +13,7 @@ interface HeaderProps {
 }
 
 export default function Header({
-  activeFilter,
+  // activeFilter,
   onFilterEvents,
   onNewEventOpen,
 }: HeaderProps): JSX.Element {
@@ -49,7 +49,8 @@ export default function Header({
   const renderFilter = () => {
     if (currentPath !== 'http://localhost:5173/stats') {
       return (
-        <Filter onFilterEvents={onFilterEvents} activeFilter={activeFilter} />
+        // <Filter onFilterEvents={onFilterEvents} activeFilter={activeFilter} />
+        <Filter onFilterEvents={onFilterEvents} />
       );
     }
 
